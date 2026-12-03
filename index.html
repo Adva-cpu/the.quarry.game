@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Orbit Lock — Mini App Prototype</title>
+  <title>Mini Games Hub</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     * {
@@ -18,21 +18,19 @@
       background-color: var(--tg-theme-bg-color, #121212);
       color: var(--tg-theme-text-color, #ffffff);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: space-between;
       height: 100vh;
       overflow: hidden;
+      display: flex;
+      flex-direction: column;
     }
 
-    .header {
+    .topbar {
       width: 100%;
-      padding: 16px 20px;
+      padding: 14px 18px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 16px;
+      font-size: 15px;
       font-weight: 600;
     }
 
@@ -42,12 +40,100 @@
       border-radius: 12px;
     }
 
-    #game-container {
-      position: relative;
+    .back-btn {
+      background: var(--tg-theme-secondary-bg-color, #222222);
+      color: var(--tg-theme-text-color, #ffffff);
+      border: none;
+      padding: 6px 12px;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .screen {
+      display: none;
+      flex-direction: column;
+      flex-grow: 1;
+      width: 100%;
+      height: 100%;
+    }
+
+    .screen.active {
       display: flex;
+    }
+
+    /* Лобби (главное меню) */
+    .hub-content {
+      padding: 10px 18px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      overflow-y: auto;
+    }
+
+    .hub-title {
+      font-size: 24px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .hub-subtitle {
+      font-size: 14px;
+      color: var(--tg-theme-hint-color, #888888);
+      margin-bottom: 10px;
+    }
+
+    .game-card {
+      background: var(--tg-theme-secondary-bg-color, #1e1e1e);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+    }
+
+    .game-info h3 {
+      font-size: 18px;
+      margin-bottom: 4px;
+    }
+
+    .game-info p {
+      font-size: 13px;
+      color: var(--tg-theme-hint-color, #999999);
+    }
+
+    .game-meta {
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .record-pill {
+      font-size: 13px;
+      font-weight: 600;
+      color: #2ecc71;
+      margin-bottom: 6px;
+    }
+
+    .play-pill {
+      background: var(--tg-theme-button-color, #2ea6ff);
+      color: var(--tg-theme-button-text-color, #ffffff);
+      padding: 6px 14px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    /* Общая зона игр */
+    .game-area {
+      flex-grow: 1;
+      display: flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
-      flex-grow: 1;
+      position: relative;
       width: 100%;
     }
 
@@ -55,44 +141,113 @@
       display: block;
     }
 
-    .footer {
-      width: 100%;
-      padding: 20px;
+    .footer-hint {
+      padding: 18px;
       text-align: center;
       font-size: 14px;
       color: var(--tg-theme-hint-color, #888888);
     }
 
-    #share-btn {
-      display: none;
-      width: 100%;
-      max-width: 320px;
-      padding: 14px;
-      margin: 0 auto 10px;
-      border: none;
-      border-radius: 12px;
-      font-size: 16px;
-      font-weight: 600;
-      cursor: pointer;
-      background-color: var(--tg-theme-button-color, #2ea6ff);
+    /* Стили для игры 2: Спринт тапов */
+    .tap-timer {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--tg-theme-hint-color, #888888);
+      margin-bottom: 20px;
+    }
+
+    .tap-circle {
+      width: 190px;
+      height: 190px;
+      border-radius: 50%;
+      background: var(--tg-theme-button-color, #2ea6ff);
       color: var(--tg-theme-button-text-color, #ffffff);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 48px;
+      font-weight: 800;
+      box-shadow: 0 10px 30px rgba(46, 166, 255, 0.35);
+      transition: transform 0.05s ease;
+    }
+
+    .tap-circle:active {
+      transform: scale(0.93);
+    }
+
+    .tap-sub {
+      font-size: 14px;
+      font-weight: 500;
+      margin-top: 4px;
     }
   </style>
 </head>
 <body>
 
-  <div class="header">
-    <div class="badge" id="player-name">Игрок</div>
-    <div class="badge">Рекорд: <span id="best-score">0</span></div>
+  <!-- ЭКРАН 1: ГЛАВНОЕ МЕНЮ (СБОРНИК) -->
+  <div id="screen-hub" class="screen active">
+    <div class="topbar">
+      <div class="badge" id="hub-player-name">Игрок</div>
+      <div class="badge">Игр: 2</div>
+    </div>
+
+    <div class="hub-content">
+      <div>
+        <div class="hub-title">Мини-игры</div>
+        <div class="hub-subtitle">Выбери режим и побей свой рекорд</div>
+      </div>
+
+      <div class="game-card" onclick="openGame('orbit_lock')">
+        <div class="game-info">
+          <h3>🎯 Orbit Lock</h3>
+          <p>Поймай бегущий шар в зелёной зоне</p>
+        </div>
+        <div class="game-meta">
+          <div class="record-pill">Рекорд: <span id="hub-best-orbit_lock">0</span></div>
+          <div class="play-pill">Играть</div>
+        </div>
+      </div>
+
+      <div class="game-card" onclick="openGame('speed_tap')">
+        <div class="game-info">
+          <h3>⚡ 10-сек спринт</h3>
+          <p>Сделай максимум тапов за 10 секунд</p>
+        </div>
+        <div class="game-meta">
+          <div class="record-pill">Рекорд: <span id="hub-best-speed_tap">0</span></div>
+          <div class="play-pill">Играть</div>
+        </div>
+      </div>
+    </div>
   </div>
 
-  <div id="game-container">
-    <canvas id="gameCanvas"></canvas>
+  <!-- ЭКРАН 2: ИГРА ORBIT LOCK -->
+  <div id="screen-orbit_lock" class="screen">
+    <div class="topbar">
+      <button class="back-btn" onclick="goHub()">← В меню</button>
+      <div class="badge">Рекорд: <span id="best-orbit_lock">0</span></div>
+    </div>
+    <div class="game-area" id="orbit-container">
+      <canvas id="orbitCanvas"></canvas>
+    </div>
+    <div class="footer-hint">Тапни по экрану, когда шар в зелёной зоне</div>
   </div>
 
-  <div class="footer">
-    <button id="share-btn">Бросить вызов другу</button>
-    <div id="hint-text">Тапни в любой точке экрана, когда шар в зеленой зоне</div>
+  <!-- ЭКРАН 3: ИГРА 10-СЕК СПРИНТ -->
+  <div id="screen-speed_tap" class="screen">
+    <div class="topbar">
+      <button class="back-btn" onclick="goHub()">← В меню</button>
+      <div class="badge">Рекорд: <span id="best-speed_tap">0</span></div>
+    </div>
+    <div class="game-area" id="tap-area">
+      <div class="tap-timer" id="tap-timer">10.0 сек</div>
+      <div class="tap-circle" id="tap-btn">
+        <span id="tap-count">0</span>
+        <span class="tap-sub" id="tap-label">ЖМИ!</span>
+      </div>
+    </div>
+    <div class="footer-hint">Первый тап запускает таймер на 10 секунд</div>
   </div>
 
   <script>
@@ -107,11 +262,11 @@
       }
     }
 
-    document.getElementById("player-name").textContent = userName;
+    document.getElementById("hub-player-name").textContent = userName;
 
     // --- ВСТАВЬТЕ СЮДА СВОИ ДАННЫЕ ИЗ SUPABASE ---
-    const SUPABASE_URL = "https://jqvauecmtreryceakige.supabase.co";
-    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpxdmF1ZWNtdHJlcnljZWFraWdlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyODkwNDQsImV4cCI6MjExMTg2NTA0NH0.ckEuwt7yJzimpclwsn4hAItNl5jDeDGhHIohmCDrWok";
+    const SUPABASE_URL = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpxdmF1ZWNtdHJlcnljZWFraWdlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyODkwNDQsImV4cCI6MjExMTg2NTA0NH0.ckEuwt7yJzimpclwsn4hAItNl5jDeDGhHIohmCDrWok";
+    const SUPABASE_ANON_KEY = "https://jqvauecmtreryceakige.supabase.co";
     // -------------------------------------------
 
     const tgUser = tg?.initDataUnsafe?.user;
@@ -123,51 +278,27 @@
       if (type === "notification") tg.HapticFeedback.notificationOccurred(style);
     }
 
-    const canvas = document.getElementById("gameCanvas");
-    const ctx = canvas.getContext("2d");
-    const container = document.getElementById("game-container");
-    const shareBtn = document.getElementById("share-btn");
-    const bestScoreEl = document.getElementById("best-score");
+    // --- РАБОТА С РЕКОРДАМИ ДЛЯ ВСЕХ ИГР ---
+    const scores = {
+      orbit_lock: Number(localStorage.getItem("best_orbit_lock") || 0),
+      speed_tap: Number(localStorage.getItem("best_speed_tap") || 0)
+    };
 
-    let width, height, centerX, centerY, radius;
-
-    function resizeCanvas() {
-      const dpr = window.devicePixelRatio || 1;
-      width = container.clientWidth;
-      height = container.clientHeight;
-      canvas.width = width * dpr;
-      canvas.height = height * dpr;
-      canvas.style.width = width + "px";
-      canvas.style.height = height + "px";
-      ctx.scale(dpr, dpr);
-
-      centerX = width / 2;
-      centerY = height / 2;
-      radius = Math.min(width, height) * 0.34;
+    function renderScores() {
+      for (const gameId of Object.keys(scores)) {
+        const hubEl = document.getElementById(`hub-best-${gameId}`);
+        const gameEl = document.getElementById(`best-${gameId}`);
+        if (hubEl) hubEl.textContent = scores[gameId];
+        if (gameEl) gameEl.textContent = scores[gameId];
+      }
     }
+    renderScores();
 
-    window.addEventListener("resize", resizeCanvas);
-    resizeCanvas();
-
-    let state = "START";
-    let score = 0;
-    let bestScore = Number(localStorage.getItem("orbit_best") || 0);
-    bestScoreEl.textContent = bestScore;
-
-    let ballAngle = 0;
-    let speed = 2.4;
-    let direction = 1;
-
-    let targetStart = 0;
-    let targetSize = 0.75;
-    let pulseScale = 1;
-    let lastTime = performance.now();
-
-    async function loadCloudBestScore() {
+    async function loadAllCloudScores() {
       if (!SUPABASE_URL.startsWith("http")) return;
       try {
         const res = await fetch(
-          `${SUPABASE_URL}/rest/v1/game_scores?tg_user_id=eq.${encodeURIComponent(playerId)}&select=best_score`,
+          `${SUPABASE_URL}/rest/v1/game_scores?tg_user_id=eq.${encodeURIComponent(playerId)}&select=game_id,best_score`,
           {
             headers: {
               apikey: SUPABASE_ANON_KEY,
@@ -176,20 +307,29 @@
           }
         );
         const rows = await res.json();
-        if (Array.isArray(rows) && rows.length > 0 && rows[0].best_score > bestScore) {
-          bestScore = rows[0].best_score;
-          localStorage.setItem("orbit_best", bestScore);
-          bestScoreEl.textContent = bestScore;
+        if (Array.isArray(rows)) {
+          for (const row of rows) {
+            if (row.game_id in scores && row.best_score > scores[row.game_id]) {
+              scores[row.game_id] = row.best_score;
+              localStorage.setItem(`best_${row.game_id}`, row.best_score);
+            }
+          }
+          renderScores();
         }
       } catch (err) {
-        console.error("Ошибка загрузки рекорда:", err);
+        console.error("Ошибка загрузки рекордов:", err);
       }
     }
 
-    async function saveCloudBestScore(scoreValue) {
+    async function updateBestScore(gameId, newScore) {
+      if (newScore <= (scores[gameId] || 0)) return;
+      scores[gameId] = newScore;
+      localStorage.setItem(`best_${gameId}`, newScore);
+      renderScores();
+
       if (!SUPABASE_URL.startsWith("http")) return;
       try {
-        await fetch(`${SUPABASE_URL}/rest/v1/game_scores?on_conflict=tg_user_id`, {
+        await fetch(`${SUPABASE_URL}/rest/v1/game_scores?on_conflict=tg_user_id,game_id`, {
           method: "POST",
           headers: {
             apikey: SUPABASE_ANON_KEY,
@@ -199,8 +339,9 @@
           },
           body: JSON.stringify({
             tg_user_id: playerId,
+            game_id: gameId,
             player_name: userName,
-            best_score: scoreValue,
+            best_score: newScore,
             updated_at: new Date().toISOString()
           })
         });
@@ -209,13 +350,74 @@
       }
     }
 
-    loadCloudBestScore();
+    loadAllCloudScores();
+
+    // --- НАВИГАЦИЯ МЕЖДУ ЭКРАНАМИ ---
+    let activeScreen = "hub";
+
+    function openGame(gameId) {
+      document.querySelectorAll(".screen").forEach(el => el.classList.remove("active"));
+      document.getElementById(`screen-${gameId}`).classList.add("active");
+      activeScreen = gameId;
+      triggerHaptic("impact", "light");
+
+      if (gameId === "orbit_lock") {
+        resizeOrbitCanvas();
+        orbitState = "START";
+      } else if (gameId === "speed_tap") {
+        resetTapGame();
+      }
+    }
+
+    function goHub() {
+      clearInterval(tapInterval);
+      document.querySelectorAll(".screen").forEach(el => el.classList.remove("active"));
+      document.getElementById("screen-hub").classList.add("active");
+      activeScreen = "hub";
+      triggerHaptic("impact", "light");
+    }
+
+    // ==========================================
+    // ИГРА 1: ORBIT LOCK
+    // ==========================================
+    const orbitCanvas = document.getElementById("orbitCanvas");
+    const orbitCtx = orbitCanvas.getContext("2d");
+    const orbitContainer = document.getElementById("orbit-container");
+
+    let oWidth, oHeight, oCenterX, oCenterY, oRadius;
+    let orbitState = "START";
+    let orbitScore = 0;
+    let ballAngle = 0;
+    let orbitSpeed = 2.4;
+    let orbitDir = 1;
+    let targetStart = 0;
+    let targetSize = 0.75;
+    let pulseScale = 1;
+    let lastTime = performance.now();
+
+    function resizeOrbitCanvas() {
+      const dpr = window.devicePixelRatio || 1;
+      oWidth = orbitContainer.clientWidth;
+      oHeight = orbitContainer.clientHeight;
+      if (!oWidth || !oHeight) return;
+      orbitCanvas.width = oWidth * dpr;
+      orbitCanvas.height = oHeight * dpr;
+      orbitCanvas.style.width = oWidth + "px";
+      orbitCanvas.style.height = oHeight + "px";
+      orbitCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      oCenterX = oWidth / 2;
+      oCenterY = oHeight / 2;
+      oRadius = Math.min(oWidth, oHeight) * 0.34;
+    }
+
+    window.addEventListener("resize", resizeOrbitCanvas);
 
     function spawnTarget() {
       const minGap = 1.2;
       const randomOffset = minGap + Math.random() * (Math.PI * 2 - minGap * 2);
       targetStart = (ballAngle + randomOffset) % (Math.PI * 2);
-      targetSize = Math.max(0.25, 0.75 - score * 0.022);
+      targetSize = Math.max(0.25, 0.75 - orbitScore * 0.022);
     }
 
     function normalizeAngle(angle) {
@@ -226,154 +428,162 @@
       const a = normalizeAngle(ballAngle);
       const start = normalizeAngle(targetStart);
       const end = normalizeAngle(start + targetSize);
-
-      const tolerance = 0.06;
-      const startTol = normalizeAngle(start - tolerance);
-      const endTol = normalizeAngle(end + tolerance);
-
-      if (startTol < endTol) {
-        return a >= startTol && a <= endTol;
-      } else {
-        return a >= startTol || a <= endTol;
-      }
+      const tol = 0.06;
+      const startTol = normalizeAngle(start - tol);
+      const endTol = normalizeAngle(end + tol);
+      return startTol < endTol ? (a >= startTol && a <= endTol) : (a >= startTol || a <= endTol);
     }
 
-    function startGame() {
-      score = 0;
-      speed = 2.4;
-      direction = 1;
-      ballAngle = -Math.PI / 2;
-      spawnTarget();
-      state = "PLAYING";
-      shareBtn.style.display = "none";
-      triggerHaptic("impact", "light");
-    }
-
-    function handleTap(e) {
-      if (e.target === shareBtn) return;
+    orbitContainer.addEventListener("pointerdown", (e) => {
       e.preventDefault();
-
-      if (state === "START" || state === "GAMEOVER") {
-        startGame();
+      if (orbitState === "START" || orbitState === "GAMEOVER") {
+        orbitScore = 0;
+        orbitSpeed = 2.4;
+        orbitDir = 1;
+        ballAngle = -Math.PI / 2;
+        spawnTarget();
+        orbitState = "PLAYING";
+        triggerHaptic("impact", "light");
         return;
       }
 
-      if (state === "PLAYING") {
+      if (orbitState === "PLAYING") {
         if (isBallInTarget()) {
-          score++;
+          orbitScore++;
           pulseScale = 1.12;
-          direction *= -1;
-          speed = Math.min(5.5, 2.4 + score * 0.14);
+          orbitDir *= -1;
+          orbitSpeed = Math.min(5.5, 2.4 + orbitScore * 0.14);
           spawnTarget();
-
-          if (score > bestScore) {
-            bestScore = score;
-            localStorage.setItem("orbit_best", bestScore);
-            bestScoreEl.textContent = bestScore;
-            saveCloudBestScore(bestScore);
-          }
-
+          updateBestScore("orbit_lock", orbitScore);
           triggerHaptic("impact", "medium");
         } else {
-          state = "GAMEOVER";
-          shareBtn.style.display = "block";
+          orbitState = "GAMEOVER";
           triggerHaptic("notification", "error");
         }
       }
-    }
-
-    container.addEventListener("pointerdown", handleTap);
-
-    shareBtn.addEventListener("click", () => {
-      const shareText = `Я набрал ${score} очков в Orbit Lock! Сможешь побить мой рекорд?`;
-      if (tg) {
-        const url = `https://t.me/share/url?url=${encodeURIComponent("https://t.me")}&text=${encodeURIComponent(shareText)}`;
-        tg.openTelegramLink(url);
-      } else {
-        alert(shareText);
-      }
     });
-
-    function update(dt) {
-      if (state === "PLAYING") {
-        ballAngle += speed * direction * dt;
-      }
-      if (pulseScale > 1) {
-        pulseScale = Math.max(1, pulseScale - dt * 1.5);
-      }
-    }
-
-    function draw() {
-      ctx.clearRect(0, 0, width, height);
-
-      const currentRadius = radius * pulseScale;
-
-      ctx.beginPath();
-      ctx.arc(centerX, centerY, currentRadius, 0, Math.PI * 2);
-      ctx.strokeStyle = "rgba(150, 150, 150, 0.2)";
-      ctx.lineWidth = 18;
-      ctx.stroke();
-
-      if (state === "PLAYING" || state === "GAMEOVER") {
-        ctx.beginPath();
-        ctx.arc(centerX, centerY, currentRadius, targetStart, targetStart + targetSize);
-        ctx.strokeStyle = state === "GAMEOVER" ? "#ff4d4d" : "#2ecc71";
-        ctx.lineWidth = 18;
-        ctx.lineCap = "round";
-        ctx.stroke();
-      }
-
-      const ballX = centerX + Math.cos(ballAngle) * currentRadius;
-      const ballY = centerY + Math.sin(ballAngle) * currentRadius;
-
-      ctx.beginPath();
-      ctx.arc(ballX, ballY, 12, 0, Math.PI * 2);
-      ctx.fillStyle = "#ffffff";
-      ctx.shadowColor = "rgba(0, 0, 0, 0.35)";
-      ctx.shadowBlur = 8;
-      ctx.fill();
-      ctx.shadowBlur = 0;
-
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      const textColor = getComputedStyle(document.body).color || "#ffffff";
-
-      if (state === "START") {
-        ctx.fillStyle = textColor;
-        ctx.font = "bold 24px sans-serif";
-        ctx.fillText("ТАПНИ", centerX, centerY - 12);
-        ctx.font = "16px sans-serif";
-        ctx.fillStyle = "#888888";
-        ctx.fillText("чтобы начать", centerX, centerY + 16);
-      } else if (state === "PLAYING") {
-        ctx.fillStyle = textColor;
-        ctx.font = "bold 56px sans-serif";
-        ctx.fillText(score, centerX, centerY);
-      } else if (state === "GAMEOVER") {
-        ctx.fillStyle = "#ff4d4d";
-        ctx.font = "bold 22px sans-serif";
-        ctx.fillText("ПРОМАХ!", centerX, centerY - 32);
-
-        ctx.fillStyle = textColor;
-        ctx.font = "bold 48px sans-serif";
-        ctx.fillText(score, centerX, centerY + 14);
-
-        ctx.fillStyle = "#888888";
-        ctx.font = "14px sans-serif";
-        ctx.fillText("Тапни для рестарта", centerX, centerY + 52);
-      }
-    }
 
     function loop(now) {
       const dt = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
 
-      update(dt);
-      draw();
+      if (activeScreen === "orbit_lock" && oWidth > 0) {
+        if (orbitState === "PLAYING") ballAngle += orbitSpeed * orbitDir * dt;
+        if (pulseScale > 1) pulseScale = Math.max(1, pulseScale - dt * 1.5);
+
+        orbitCtx.clearRect(0, 0, oWidth, oHeight);
+        const r = oRadius * pulseScale;
+
+        orbitCtx.beginPath();
+        orbitCtx.arc(oCenterX, oCenterY, r, 0, Math.PI * 2);
+        orbitCtx.strokeStyle = "rgba(150, 150, 150, 0.2)";
+        orbitCtx.lineWidth = 18;
+        orbitCtx.stroke();
+
+        if (orbitState === "PLAYING" || orbitState === "GAMEOVER") {
+          orbitCtx.beginPath();
+          orbitCtx.arc(oCenterX, oCenterY, r, targetStart, targetStart + targetSize);
+          orbitCtx.strokeStyle = orbitState === "GAMEOVER" ? "#ff4d4d" : "#2ecc71";
+          orbitCtx.lineWidth = 18;
+          orbitCtx.lineCap = "round";
+          orbitCtx.stroke();
+        }
+
+        const bx = oCenterX + Math.cos(ballAngle) * r;
+        const by = oCenterY + Math.sin(ballAngle) * r;
+        orbitCtx.beginPath();
+        orbitCtx.arc(bx, by, 12, 0, Math.PI * 2);
+        orbitCtx.fillStyle = "#ffffff";
+        orbitCtx.fill();
+
+        orbitCtx.textAlign = "center";
+        orbitCtx.textBaseline = "middle";
+        const textColor = getComputedStyle(document.body).color || "#ffffff";
+
+        if (orbitState === "START") {
+          orbitCtx.fillStyle = textColor;
+          orbitCtx.font = "bold 24px sans-serif";
+          orbitCtx.fillText("ТАПНИ", oCenterX, oCenterY - 12);
+          orbitCtx.font = "16px sans-serif";
+          orbitCtx.fillStyle = "#888888";
+          orbitCtx.fillText("чтобы начать", oCenterX, oCenterY + 16);
+        } else if (orbitState === "PLAYING") {
+          orbitCtx.fillStyle = textColor;
+          orbitCtx.font = "bold 56px sans-serif";
+          orbitCtx.fillText(orbitScore, oCenterX, oCenterY);
+        } else if (orbitState === "GAMEOVER") {
+          orbitCtx.fillStyle = "#ff4d4d";
+          orbitCtx.font = "bold 22px sans-serif";
+          orbitCtx.fillText("ПРОМАХ!", oCenterX, oCenterY - 32);
+          orbitCtx.fillStyle = textColor;
+          orbitCtx.font = "bold 48px sans-serif";
+          orbitCtx.fillText(orbitScore, oCenterX, oCenterY + 14);
+          orbitCtx.fillStyle = "#888888";
+          orbitCtx.font = "14px sans-serif";
+          orbitCtx.fillText("Тапни для рестарта", oCenterX, oCenterY + 52);
+        }
+      }
+
       requestAnimationFrame(loop);
     }
-
     requestAnimationFrame(loop);
+
+    // ==========================================
+    // ИГРА 2: 10-СЕКУНДНЫЙ СПРИНТ
+    // ==========================================
+    const tapBtn = document.getElementById("tap-btn");
+    const tapCountEl = document.getElementById("tap-count");
+    const tapTimerEl = document.getElementById("tap-timer");
+    const tapLabelEl = document.getElementById("tap-label");
+
+    let tapState = "READY"; // READY, RUNNING, DONE
+    let tapCount = 0;
+    let tapTimeLeft = 10.0;
+    let tapInterval = null;
+
+    function resetTapGame() {
+      clearInterval(tapInterval);
+      tapState = "READY";
+      tapCount = 0;
+      tapTimeLeft = 10.0;
+      tapCountEl.textContent = "0";
+      tapTimerEl.textContent = "10.0 сек";
+      tapLabelEl.textContent = "ЖМИ!";
+    }
+
+    tapBtn.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      if (tapState === "DONE") {
+        resetTapGame();
+        triggerHaptic("impact", "light");
+        return;
+      }
+
+      if (tapState === "READY") {
+        tapState = "RUNNING";
+        tapLabelEl.textContent = "БЫСТРЕЕ!";
+        const startTs = performance.now();
+        tapInterval = setInterval(() => {
+          const elapsed = (performance.now() - startTs) / 1000;
+          tapTimeLeft = Math.max(0, 10 - elapsed);
+          tapTimerEl.textContent = tapTimeLeft.toFixed(1) + " сек";
+
+          if (tapTimeLeft <= 0) {
+            clearInterval(tapInterval);
+            tapState = "DONE";
+            tapLabelEl.textContent = "ЕЩЁ РАЗ";
+            updateBestScore("speed_tap", tapCount);
+            triggerHaptic("notification", "success");
+          }
+        }, 50);
+      }
+
+      if (tapState === "RUNNING") {
+        tapCount++;
+        tapCountEl.textContent = tapCount;
+        triggerHaptic("impact", "light");
+      }
+    });
   </script>
 </body>
 </html>
