@@ -4,7 +4,6 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Orbit Lock — Mini App Prototype</title>
-  <!-- Подключаем официальный скрипт Telegram WebApp -->
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     * {
@@ -16,7 +15,6 @@
     }
 
     body {
-      /* Используем переменные темы Telegram с фоллбэком на темную тему */
       background-color: var(--tg-theme-bg-color, #121212);
       color: var(--tg-theme-text-color, #ffffff);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -98,13 +96,12 @@
   </div>
 
   <script>
-    // 1. Инициализация Telegram WebApp
     const tg = window.Telegram?.WebApp;
     let userName = "Гость";
 
     if (tg) {
       tg.ready();
-      tg.expand(); // Разворачиваем на весь экран
+      tg.expand();
       if (tg.initDataUnsafe?.user?.first_name) {
         userName = tg.initDataUnsafe.user.first_name;
       }
@@ -112,14 +109,20 @@
 
     document.getElementById("player-name").textContent = userName;
 
-    // Обертка для безопасного вызова виброотклика (работает только на мобильных устройствах в TG)
+    // --- ВСТАВЬТЕ СЮДА СВОИ ДАННЫЕ ИЗ SUPABASE ---
+    const SUPABASE_URL = "https://jqvauecmtreryceakige.supabase.co";
+    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpxdmF1ZWNtdHJlcnljZWFraWdlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyODkwNDQsImV4cCI6MjExMTg2NTA0NH0.ckEuwt7yJzimpclwsn4hAItNl5jDeDGhHIohmCDrWok";
+    // -------------------------------------------
+
+    const tgUser = tg?.initDataUnsafe?.user;
+    const playerId = tgUser?.id ? String(tgUser.id) : "local_guest";
+
     function triggerHaptic(type, style) {
       if (!tg?.HapticFeedback) return;
-      if (type === "impact") tg.HapticFeedback.impactOccurred(style); // light, medium, heavy, rigid, soft
-      if (type === "notification") tg.HapticFeedback.notificationOccurred(style); // error, success, warning
+      if (type === "impact") tg.HapticFeedback.impactOccurred(style);
+      if (type === "notification") tg.HapticFeedback.notificationOccurred(style);
     }
 
-    // 2. Настройка Canvas с учетом Retina-экранов
     const canvas = document.getElementById("gameCanvas");
     const ctx = canvas.getContext("2d");
     const container = document.getElementById("game-container");
@@ -146,42 +149,84 @@
     window.addEventListener("resize", resizeCanvas);
     resizeCanvas();
 
-    // 3. Игровые переменные
-    let state = "START"; // START, PLAYING, GAMEOVER
+    let state = "START";
     let score = 0;
     let bestScore = Number(localStorage.getItem("orbit_best") || 0);
     bestScoreEl.textContent = bestScore;
 
     let ballAngle = 0;
-    let speed = 2.4; // радиан в секунду
-    let direction = 1; // 1 или -1
+    let speed = 2.4;
+    let direction = 1;
 
     let targetStart = 0;
-    let targetSize = 0.75; // ширина целевой дуги в радианах
-    let pulseScale = 1; // анимация пульсации при попадании
+    let targetSize = 0.75;
+    let pulseScale = 1;
     let lastTime = performance.now();
 
-    // Генерация новой целевой зоны подальше от текущего положения шара
+    async function loadCloudBestScore() {
+      if (!SUPABASE_URL.startsWith("http")) return;
+      try {
+        const res = await fetch(
+          `${SUPABASE_URL}/rest/v1/game_scores?tg_user_id=eq.${encodeURIComponent(playerId)}&select=best_score`,
+          {
+            headers: {
+              apikey: SUPABASE_ANON_KEY,
+              Authorization: `Bearer ${SUPABASE_ANON_KEY}`
+            }
+          }
+        );
+        const rows = await res.json();
+        if (Array.isArray(rows) && rows.length > 0 && rows[0].best_score > bestScore) {
+          bestScore = rows[0].best_score;
+          localStorage.setItem("orbit_best", bestScore);
+          bestScoreEl.textContent = bestScore;
+        }
+      } catch (err) {
+        console.error("Ошибка загрузки рекорда:", err);
+      }
+    }
+
+    async function saveCloudBestScore(scoreValue) {
+      if (!SUPABASE_URL.startsWith("http")) return;
+      try {
+        await fetch(`${SUPABASE_URL}/rest/v1/game_scores?on_conflict=tg_user_id`, {
+          method: "POST",
+          headers: {
+            apikey: SUPABASE_ANON_KEY,
+            Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+            "Content-Type": "application/json",
+            Prefer: "resolution=merge-duplicates"
+          },
+          body: JSON.stringify({
+            tg_user_id: playerId,
+            player_name: userName,
+            best_score: scoreValue,
+            updated_at: new Date().toISOString()
+          })
+        });
+      } catch (err) {
+        console.error("Ошибка сохранения рекорда:", err);
+      }
+    }
+
+    loadCloudBestScore();
+
     function spawnTarget() {
       const minGap = 1.2;
       const randomOffset = minGap + Math.random() * (Math.PI * 2 - minGap * 2);
       targetStart = (ballAngle + randomOffset) % (Math.PI * 2);
-      // Постепенно сужаем зону, но оставляем минимальный порог 0.25 рад
       targetSize = Math.max(0.25, 0.75 - score * 0.022);
     }
 
-    // Нормализация угла в диапазон [0, 2*PI)
     function normalizeAngle(angle) {
       return ((angle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
     }
 
-    // Проверка попадания шара в дугу
     function isBallInTarget() {
       const a = normalizeAngle(ballAngle);
       const start = normalizeAngle(targetStart);
       const end = normalizeAngle(start + targetSize);
 
-      // Небольшой допуск (0.06 рад) для комфорта игрока
       const tolerance = 0.06;
       const startTol = normalizeAngle(start - tolerance);
       const endTol = normalizeAngle(end + tolerance);
@@ -215,22 +260,21 @@
 
       if (state === "PLAYING") {
         if (isBallInTarget()) {
-          // Успешное попадание
           score++;
           pulseScale = 1.12;
-          direction *= -1; // Меняем направление вращения
-          speed = Math.min(5.5, 2.4 + score * 0.14); // Ускоряем
+          direction *= -1;
+          speed = Math.min(5.5, 2.4 + score * 0.14);
           spawnTarget();
 
           if (score > bestScore) {
             bestScore = score;
             localStorage.setItem("orbit_best", bestScore);
             bestScoreEl.textContent = bestScore;
+            saveCloudBestScore(bestScore);
           }
 
           triggerHaptic("impact", "medium");
         } else {
-          // Промах
           state = "GAMEOVER";
           shareBtn.style.display = "block";
           triggerHaptic("notification", "error");
@@ -238,14 +282,11 @@
       }
     }
 
-    // Поддержка тачей и кликов мышью
     container.addEventListener("pointerdown", handleTap);
 
-    // Кнопка отправки результата в чат Telegram
     shareBtn.addEventListener("click", () => {
       const shareText = `Я набрал ${score} очков в Orbit Lock! Сможешь побить мой рекорд?`;
       if (tg) {
-        // Открывает окно выбора чата в Telegram для пересылки сообщения
         const url = `https://t.me/share/url?url=${encodeURIComponent("https://t.me")}&text=${encodeURIComponent(shareText)}`;
         tg.openTelegramLink(url);
       } else {
@@ -253,7 +294,6 @@
       }
     });
 
-    // 4. Главный игровой цикл
     function update(dt) {
       if (state === "PLAYING") {
         ballAngle += speed * direction * dt;
@@ -268,14 +308,12 @@
 
       const currentRadius = radius * pulseScale;
 
-      // Фоновое кольцо трека
       ctx.beginPath();
       ctx.arc(centerX, centerY, currentRadius, 0, Math.PI * 2);
       ctx.strokeStyle = "rgba(150, 150, 150, 0.2)";
       ctx.lineWidth = 18;
       ctx.stroke();
 
-      // Целевая зеленая зона
       if (state === "PLAYING" || state === "GAMEOVER") {
         ctx.beginPath();
         ctx.arc(centerX, centerY, currentRadius, targetStart, targetStart + targetSize);
@@ -285,7 +323,6 @@
         ctx.stroke();
       }
 
-      // Бегущий шар
       const ballX = centerX + Math.cos(ballAngle) * currentRadius;
       const ballY = centerY + Math.sin(ballAngle) * currentRadius;
 
@@ -297,7 +334,6 @@
       ctx.fill();
       ctx.shadowBlur = 0;
 
-      // Текст в центре круга
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       const textColor = getComputedStyle(document.body).color || "#ffffff";
