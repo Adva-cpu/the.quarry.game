@@ -23,12 +23,22 @@ GameHub.register({
         .sb-btn:disabled { opacity:0.4; cursor:default; }
         .sb-btn.secondary { background:var(--tg-theme-secondary-bg-color, #2a2a2a); color:var(--tg-theme-text-color, #ffffff); }
         .sb-btn.invite { grid-column:span 2; background:#2ecc71; color:#0b1f12; }
+        .sb-dock { background:var(--tg-theme-secondary-bg-color, #1a1a1a); border-radius:14px; padding:10px; display:flex; flex-direction:column; gap:8px; }
+        .sb-dock-top { display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:12px; color:var(--tg-theme-hint-color, #bbbbbb); }
+        .sb-dock-btns { display:flex; gap:6px; }
+        .sb-mini-btn { padding:6px 10px; border-radius:8px; border:1px solid rgba(150,150,150,0.25); background:rgba(255,255,255,0.06); color:var(--tg-theme-text-color, #ffffff); font-size:12px; font-weight:700; cursor:pointer; }
+        .sb-ships-pool { display:flex; flex-wrap:wrap; gap:6px; }
+        .sb-ship-chip { padding:6px 10px; border-radius:8px; border:1px solid rgba(46,204,113,0.45); background:rgba(46,204,113,0.14); color:var(--tg-theme-text-color, #ffffff); font-size:12px; font-weight:700; cursor:pointer; }
+        .sb-ship-chip.selected { background:#2ea6ff; border-color:#2ea6ff; color:#ffffff; }
+        .sb-ship-chip.placed { opacity:0.35; background:rgba(150,150,150,0.15); border-color:transparent; }
         .sb-board-section { display:flex; flex-direction:column; gap:6px; }
         .sb-board-header { display:flex; justify-content:space-between; align-items:center; font-size:13px; font-weight:700; color:var(--tg-theme-hint-color, #aaaaaa); padding:0 2px; }
         .sb-matrix { display:grid; grid-template-columns:20px repeat(10, 1fr); gap:2px; width:100%; background:rgba(255,255,255,0.04); padding:6px; border-radius:12px; }
         .sb-axis { display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; color:var(--tg-theme-hint-color, #888888); aspect-ratio:1/1; }
         .sb-cell { aspect-ratio:1/1; border-radius:4px; background:rgba(46,166,255,0.16); border:1px solid rgba(255,255,255,0.08); display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:800; cursor:pointer; }
         .sb-cell.ship { background:rgba(46,204,113,0.48); border-color:rgba(46,204,113,0.85); }
+        .sb-cell.preview-ok { background:rgba(46,166,255,0.45); border-color:#2ea6ff; }
+        .sb-cell.preview-bad { background:rgba(231,76,60,0.45); border-color:#e74c3c; }
         .sb-cell.miss { background:rgba(150,150,150,0.22); color:#aaaaaa; }
         .sb-cell.hit { background:rgba(230,126,34,0.85); color:#ffffff; }
         .sb-cell.sunk { background:rgba(231,76,60,0.9); color:#ffffff; }
@@ -45,6 +55,16 @@ GameHub.register({
           <button class="sb-btn invite" id="sb-invite" style="display:none;">📩 Пригласить друга в этот матч</button>
           <button class="sb-btn secondary" id="sb-new" style="grid-column:span 2;">🔄 Новая партия</button>
         </div>
+        <div class="sb-dock" id="sb-dock">
+          <div class="sb-dock-top">
+            <span id="sb-orient-label">Направление: Горизонтально</span>
+            <div class="sb-dock-btns">
+              <button class="sb-mini-btn" id="sb-rotate">↻ Повернуть</button>
+              <button class="sb-mini-btn" id="sb-clear">🗑 Очистить</button>
+            </div>
+          </div>
+          <div class="sb-ships-pool" id="sb-ships-pool"></div>
+        </div>
         <div class="sb-board-section">
           <div class="sb-board-header">
             <span id="sb-enemy-title">Поле противника</span>
@@ -55,7 +75,7 @@ GameHub.register({
         <div class="sb-board-section">
           <div class="sb-board-header">
             <span>Ваш флот</span>
-            <span id="sb-my-left">Кораблей: 10</span>
+            <span id="sb-my-left">Кораблей: 0/10</span>
           </div>
           <div class="sb-matrix" id="sb-my-grid"></div>
         </div>
@@ -68,43 +88,76 @@ GameHub.register({
 
     const createGrid = () => Array.from({ length: SIZE }, () => Array(SIZE).fill(0));
 
-    const generateFleet = () => {
+    // Каждый корабль: { id, len, cells: [[r,c], ...], horiz: boolean }
+    let placedShips = [];
+    let selectedShipIdx = 0;
+    let isHoriz = true;
+    let hoverCell = null; // [r, c]
+
+    const buildBoardFromShips = (shipsList) => {
+      const b = createGrid();
+      for (const sh of shipsList) {
+        for (const [r, c] of sh.cells) {
+          b[r][c] = 1;
+        }
+      }
+      return b;
+    };
+
+    const canPlaceCells = (cells, board, ignoreShipId = null) => {
+      for (const [r, c] of cells) {
+        if (r < 0 || r >= SIZE || c < 0 || c >= SIZE) return false;
+      }
+      const allowedSet = new Set();
+      if (ignoreShipId !== null) {
+        const sh = placedShips.find((s) => s.id === ignoreShipId);
+        if (sh) sh.cells.forEach(([sr, sc]) => allowedSet.add(`${sr},${sc}`));
+      }
+
+      for (const [nr, nc] of cells) {
+        for (let dr = -1; dr <= 1; dr++) {
+          for (let dc = -1; dc <= 1; dc++) {
+            const ar = nr + dr;
+            const ac = nc + dc;
+            if (ar >= 0 && ar < SIZE && ac >= 0 && ac < SIZE) {
+              if (board[ar][ac] === 1 && !allowedSet.has(`${ar},${ac}`)) {
+                return false;
+              }
+            }
+          }
+        }
+      }
+      return true;
+    };
+
+    const getCandidateCells = (r, c, len, horiz) => {
+      const cells = [];
+      for (let i = 0; i < len; i++) {
+        cells.push([r + (horiz ? 0 : i), c + (horiz ? i : 0)]);
+      }
+      return cells;
+    };
+
+    const generateRandomShipsList = () => {
       const board = createGrid();
       const ships = [];
-      for (const len of FLEET_CONFIG) {
+      FLEET_CONFIG.forEach((len, idx) => {
         let placed = false;
         let guard = 0;
-        while (!placed && guard < 1000) {
+        while (!placed && guard < 1500) {
           guard++;
           const horiz = Math.random() < 0.5;
           const r = Math.floor(Math.random() * (horiz ? SIZE : SIZE - len + 1));
           const c = Math.floor(Math.random() * (horiz ? SIZE - len + 1 : SIZE));
-          const cells = [];
-          let ok = true;
-
-          for (let i = 0; i < len; i++) {
-            const nr = r + (horiz ? 0 : i);
-            const nc = c + (horiz ? i : 0);
-            cells.push([nr, nc]);
-            for (let dr = -1; dr <= 1; dr++) {
-              for (let dc = -1; dc <= 1; dc++) {
-                const ar = nr + dr;
-                const ac = nc + dc;
-                if (ar >= 0 && ar < SIZE && ac >= 0 && ac < SIZE && board[ar][ac] === 1) {
-                  ok = false;
-                }
-              }
-            }
-          }
-
-          if (ok) {
+          const cells = getCandidateCells(r, c, len, horiz);
+          if (canPlaceCells(cells, board)) {
             for (const [nr, nc] of cells) board[nr][nc] = 1;
-            ships.push({ cells, sunk: false });
+            ships.push({ id: idx, len, cells, horiz });
             placed = true;
           }
         }
-      }
-      return { board, ships };
+      });
+      return ships;
     };
 
     const getShipsFromBoard = (board) => {
@@ -182,11 +235,125 @@ GameHub.register({
     let phase = "SETUP"; // SETUP | PLAYER_TURN | ENEMY_TURN | WAIT_OPPONENT | FINISHED
     let statusText = "";
     let myBoard = createGrid();
-    let myShotsOnMe = createGrid(); // выстрелы противника по моему полю
+    let myShotsOnMe = createGrid();
     let enemyBoard = createGrid();
-    let myShotsOnEnemy = createGrid(); // мои выстрелы по полю противника
+    let myShotsOnEnemy = createGrid();
     let missesCount = 0;
     let match = null;
+
+    const findNextUnplacedIdx = () => {
+      const placedIds = new Set(placedShips.map((s) => s.id));
+      for (let i = 0; i < FLEET_CONFIG.length; i++) {
+        if (!placedIds.has(i)) return i;
+      }
+      return -1;
+    };
+
+    const syncMyBoardFromPlaced = () => {
+      myBoard = buildBoardFromShips(placedShips);
+    };
+
+    const renderSetupDock = () => {
+      const dock = container.querySelector("#sb-dock");
+      dock.style.display = phase === "SETUP" ? "flex" : "none";
+      if (phase !== "SETUP") return;
+
+      container.querySelector("#sb-orient-label").textContent =
+        `Направление: ${isHoriz ? "Горизонтально (→)" : "Вертикально (↓)"}`;
+
+      const poolEl = container.querySelector("#sb-ships-pool");
+      poolEl.innerHTML = "";
+      const placedMap = new Map(placedShips.map((s) => [s.id, s]));
+
+      FLEET_CONFIG.forEach((len, idx) => {
+        const chip = document.createElement("button");
+        const isPlaced = placedMap.has(idx);
+        chip.className = "sb-ship-chip";
+        if (isPlaced) chip.classList.add("placed");
+        if (!isPlaced && idx === selectedShipIdx) chip.classList.add("selected");
+        chip.textContent = `${"■".repeat(len)} (${len})`;
+        chip.onclick = () => {
+          if (isPlaced) {
+            // Снимаем поставленный корабль и выбираем его для перестановки
+            placedShips = placedShips.filter((s) => s.id !== idx);
+            selectedShipIdx = idx;
+            syncMyBoardFromPlaced();
+            hub.haptic("impact", "light");
+            renderAll();
+          } else {
+            selectedShipIdx = idx;
+            hub.haptic("impact", "light");
+            renderAll();
+          }
+        };
+        poolEl.appendChild(chip);
+      });
+    };
+
+    const handleMyBoardCellClick = (r, c) => {
+      if (phase !== "SETUP") return;
+
+      const clickedExisting = placedShips.find((sh) =>
+        sh.cells.some(([sr, sc]) => sr === r && sc === c)
+      );
+
+      // Если тапнули по уже стоящему кораблю — пробуем повернуть его вокруг первой клетки
+      if (clickedExisting) {
+        if (clickedExisting.len === 1) {
+          placedShips = placedShips.filter((s) => s.id !== clickedExisting.id);
+          selectedShipIdx = clickedExisting.id;
+          syncMyBoardFromPlaced();
+          hub.haptic("impact", "light");
+          renderAll();
+          return;
+        }
+        const [anchorR, anchorC] = clickedExisting.cells[0];
+        const nextHoriz = !clickedExisting.horiz;
+        const rotatedCells = getCandidateCells(anchorR, anchorC, clickedExisting.len, nextHoriz);
+        if (canPlaceCells(rotatedCells, myBoard, clickedExisting.id)) {
+          clickedExisting.horiz = nextHoriz;
+          clickedExisting.cells = rotatedCells;
+          syncMyBoardFromPlaced();
+          hub.haptic("impact", "medium");
+        } else {
+          // Если повернуть нельзя — снимаем корабль, чтобы поставить в другом месте
+          placedShips = placedShips.filter((s) => s.id !== clickedExisting.id);
+          selectedShipIdx = clickedExisting.id;
+          syncMyBoardFromPlaced();
+          hub.haptic("impact", "light");
+        }
+        renderAll();
+        return;
+      }
+
+      // Иначе ставим выбранный корабль
+      const placedIds = new Set(placedShips.map((s) => s.id));
+      if (placedIds.has(selectedShipIdx)) {
+        selectedShipIdx = findNextUnplacedIdx();
+      }
+      if (selectedShipIdx === -1) return;
+
+      const len = FLEET_CONFIG[selectedShipIdx];
+      const cells = getCandidateCells(r, c, len, isHoriz);
+      if (!canPlaceCells(cells, myBoard)) {
+        hub.haptic("notification", "error");
+        statusText = "Нельзя поставить сюда: выход за поле или касание другого корабля";
+        renderAll();
+        return;
+      }
+
+      placedShips.push({ id: selectedShipIdx, len, cells, horiz: isHoriz });
+      syncMyBoardFromPlaced();
+      selectedShipIdx = findNextUnplacedIdx();
+      hub.haptic("impact", "medium");
+
+      if (placedShips.length === FLEET_CONFIG.length) {
+        statusText = "Все 10 кораблей на месте! Нажмите «В бой!»";
+      } else {
+        statusText = `Поставлено ${placedShips.length} из ${FLEET_CONFIG.length}. Выберите клетку для следующего корабля`;
+      }
+      renderAll();
+    };
 
     const renderMatrix = (el, board, shots, isEnemy, canShoot) => {
       el.innerHTML = "";
@@ -201,6 +368,18 @@ GameHub.register({
         el.appendChild(h);
       }
 
+      let previewSet = new Map();
+      if (!isEnemy && phase === "SETUP" && hoverCell && selectedShipIdx !== -1) {
+        const len = FLEET_CONFIG[selectedShipIdx];
+        const cand = getCandidateCells(hoverCell[0], hoverCell[1], len, isHoriz);
+        const ok = canPlaceCells(cand, board);
+        for (const [pr, pc] of cand) {
+          if (pr >= 0 && pr < SIZE && pc >= 0 && pc < SIZE) {
+            previewSet.set(`${pr},${pc}`, ok ? "preview-ok" : "preview-bad");
+          }
+        }
+      }
+
       for (let r = 0; r < SIZE; r++) {
         const rh = document.createElement("div");
         rh.className = "sb-axis";
@@ -213,6 +392,9 @@ GameHub.register({
           const st = shots[r][c];
 
           if (!isEnemy && board[r][c] === 1) cell.classList.add("ship");
+          const prevClass = previewSet.get(`${r},${c}`);
+          if (prevClass) cell.classList.add(prevClass);
+
           if (st === 1) {
             cell.classList.add("miss");
             cell.textContent = "·";
@@ -226,9 +408,19 @@ GameHub.register({
             cell.classList.add("ship");
           }
 
-          if (isEnemy && canShoot && st === 0) {
+          if (!isEnemy && phase === "SETUP") {
+            cell.onmouseenter = () => {
+              hoverCell = [r, c];
+              renderAll();
+            };
+            cell.onmouseleave = () => {
+              hoverCell = null;
+            };
+            cell.onclick = () => handleMyBoardCellClick(r, c);
+          } else if (isEnemy && canShoot && st === 0) {
             cell.onclick = () => handlePlayerShot(r, c);
           }
+
           el.appendChild(cell);
         }
       }
@@ -238,16 +430,23 @@ GameHub.register({
       container.querySelector("#sb-mode-bot").classList.toggle("active", mode === "bot");
       container.querySelector("#sb-mode-pvp").classList.toggle("active", mode === "pvp");
       container.querySelector("#sb-status").textContent = statusText;
+
+      const allPlaced = placedShips.length === FLEET_CONFIG.length;
       container.querySelector("#sb-shuffle").disabled = phase !== "SETUP";
-      container.querySelector("#sb-start").disabled = phase !== "SETUP";
+      container.querySelector("#sb-start").disabled = phase !== "SETUP" || !allPlaced;
       container.querySelector("#sb-invite").style.display = (mode === "pvp" && match?.match_code) ? "block" : "none";
 
-      container.querySelector("#sb-my-left").textContent = `Кораблей: ${countRemainingShips(myBoard, myShotsOnMe)}`;
+      container.querySelector("#sb-my-left").textContent =
+        phase === "SETUP"
+          ? `Кораблей: ${placedShips.length}/${FLEET_CONFIG.length}`
+          : `Кораблей: ${countRemainingShips(myBoard, myShotsOnMe)}`;
+
       container.querySelector("#sb-enemy-left").textContent =
         (mode === "pvp" && (!match?.opponent_board || match?.status === "waiting"))
           ? "Ожидание"
           : `Кораблей: ${countRemainingShips(enemyBoard, myShotsOnEnemy)}`;
 
+      renderSetupDock();
       renderMatrix(container.querySelector("#sb-my-grid"), myBoard, myShotsOnMe, false, false);
       renderMatrix(
         container.querySelector("#sb-enemy-grid"),
@@ -397,7 +596,7 @@ GameHub.register({
 
       if (!isCreator && !m.opponent_board) {
         phase = "SETUP";
-        statusText = `Матч с ${m.creator_name}: проверьте расстановку и нажмите «В бой!»`;
+        statusText = `Матч с ${m.creator_name}: расставьте флот (или нажмите Авторасстановка) и жмите «В бой!»`;
         renderAll();
         return;
       }
@@ -456,7 +655,6 @@ GameHub.register({
         return;
       }
 
-      // Мультиплеерный ход
       if (!match) return;
       const isCreator = match.creator_tg_id === playerId;
       if (isCreator) match.creator_shots = myShotsOnEnemy;
@@ -487,11 +685,13 @@ GameHub.register({
       match = null;
       phase = "SETUP";
       missesCount = 0;
-      myBoard = generateFleet().board;
-      enemyBoard = generateFleet().board;
+      placedShips = generateRandomShipsList();
+      selectedShipIdx = -1;
+      syncMyBoardFromPlaced();
+      enemyBoard = buildBoardFromShips(generateRandomShipsList());
       myShotsOnMe = createGrid();
       myShotsOnEnemy = createGrid();
-      statusText = "Проверьте флот и нажмите «В бой!»";
+      statusText = "Расставьте корабли вручную (или оставьте авторасстановку) и жмите «В бой!»";
       renderAll();
     };
 
@@ -502,26 +702,48 @@ GameHub.register({
       match = null;
       phase = "SETUP";
       missesCount = 0;
-      myBoard = generateFleet().board;
+      placedShips = generateRandomShipsList();
+      selectedShipIdx = -1;
+      syncMyBoardFromPlaced();
       enemyBoard = createGrid();
       myShotsOnMe = createGrid();
       myShotsOnEnemy = createGrid();
-      statusText = "Нажмите «В бой!», чтобы создать матч и пригласить друга";
+      statusText = "Подготовьте флот и нажмите «В бой!», чтобы создать матч для друга";
       renderAll();
     };
 
     container.querySelector("#sb-mode-bot").onclick = initBotMatch;
     container.querySelector("#sb-mode-pvp").onclick = initPvpMatch;
 
+    container.querySelector("#sb-rotate").onclick = () => {
+      if (phase !== "SETUP") return;
+      isHoriz = !isHoriz;
+      hub.haptic("impact", "light");
+      renderAll();
+    };
+
+    container.querySelector("#sb-clear").onclick = () => {
+      if (phase !== "SETUP") return;
+      placedShips = [];
+      selectedShipIdx = 0;
+      syncMyBoardFromPlaced();
+      statusText = "Поле очищено: выберите корабль и тапните по своему полю";
+      hub.haptic("impact", "light");
+      renderAll();
+    };
+
     container.querySelector("#sb-shuffle").onclick = () => {
       if (phase !== "SETUP") return;
-      myBoard = generateFleet().board;
+      placedShips = generateRandomShipsList();
+      selectedShipIdx = -1;
+      syncMyBoardFromPlaced();
+      statusText = "Флот расставлен случайно! Можно поправить вручную или нажать «В бой!»";
       hub.haptic("impact", "light");
       renderAll();
     };
 
     container.querySelector("#sb-start").onclick = async () => {
-      if (phase !== "SETUP") return;
+      if (phase !== "SETUP" || placedShips.length !== FLEET_CONFIG.length) return;
       if (mode === "bot") {
         phase = "PLAYER_TURN";
         statusText = "Ваш ход — выберите клетку на поле противника";
@@ -578,7 +800,9 @@ GameHub.register({
 
     if (invitedMatchCode) {
       mode = "pvp";
-      myBoard = generateFleet().board;
+      placedShips = generateRandomShipsList();
+      selectedShipIdx = -1;
+      syncMyBoardFromPlaced();
       myShotsOnMe = createGrid();
       myShotsOnEnemy = createGrid();
       enemyBoard = createGrid();
