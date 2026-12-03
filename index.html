@@ -6,459 +6,78 @@
   <title>Mini Games Hub</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      user-select: none;
-      -webkit-tap-highlight-color: transparent;
-    }
-
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
     body {
       background-color: var(--tg-theme-bg-color, #121212);
       color: var(--tg-theme-text-color, #ffffff);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
+      min-height: 100vh; display: flex; flex-direction: column;
     }
-
     .topbar {
-      width: 100%;
-      padding: 14px 18px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 15px;
-      font-weight: 600;
-      flex-shrink: 0;
+      width: 100%; padding: 14px 18px; display: flex;
+      justify-content: space-between; align-items: center; font-size: 15px; font-weight: 600;
     }
-
-    .badge {
-      background: var(--tg-theme-secondary-bg-color, #222222);
-      padding: 6px 12px;
-      border-radius: 12px;
-    }
-
-    .back-btn {
+    .badge, .back-btn {
       background: var(--tg-theme-secondary-bg-color, #222222);
       color: var(--tg-theme-text-color, #ffffff);
-      border: none;
-      padding: 6px 12px;
-      border-radius: 12px;
-      font-size: 15px;
-      font-weight: 600;
-      cursor: pointer;
+      padding: 6px 12px; border-radius: 12px; border: none; font-size: 15px; font-weight: 600;
     }
-
-    .screen {
-      display: none;
-      flex-direction: column;
-      flex-grow: 1;
-      width: 100%;
-    }
-
-    .screen.active {
-      display: flex;
-    }
-
-    /* Лобби */
-    .hub-content {
-      padding: 10px 18px 24px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    .hub-title {
-      font-size: 24px;
-      font-weight: 700;
-      margin-bottom: 4px;
-    }
-
-    .hub-subtitle {
-      font-size: 14px;
-      color: var(--tg-theme-hint-color, #888888);
-      margin-bottom: 8px;
-    }
-
+    .back-btn { cursor: pointer; }
+    .hub-content { padding: 10px 18px 24px; display: flex; flex-direction: column; gap: 14px; }
+    .hub-title { font-size: 24px; font-weight: 700; margin-bottom: 4px; }
+    .hub-subtitle { font-size: 14px; color: var(--tg-theme-hint-color, #888888); margin-bottom: 8px; }
     .game-card {
       background: var(--tg-theme-secondary-bg-color, #1e1e1e);
-      border-radius: 16px;
-      padding: 16px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      cursor: pointer;
+      border-radius: 16px; padding: 16px; display: flex;
+      justify-content: space-between; align-items: center; gap: 12px; cursor: pointer;
     }
-
-    .game-info h3 {
-      font-size: 18px;
-      margin-bottom: 4px;
-    }
-
-    .game-info p {
-      font-size: 13px;
-      color: var(--tg-theme-hint-color, #999999);
-    }
-
-    .game-meta {
-      text-align: right;
-      flex-shrink: 0;
-    }
-
-    .record-pill {
-      font-size: 13px;
-      font-weight: 600;
-      color: #2ecc71;
-      margin-bottom: 6px;
-    }
-
+    .game-info h3 { font-size: 18px; margin-bottom: 4px; }
+    .game-info p { font-size: 13px; color: var(--tg-theme-hint-color, #999999); }
+    .game-meta { text-align: right; flex-shrink: 0; }
+    .record-pill { font-size: 13px; font-weight: 600; color: #2ecc71; margin-bottom: 6px; }
     .play-pill {
       background: var(--tg-theme-button-color, #2ea6ff);
       color: var(--tg-theme-button-text-color, #ffffff);
-      padding: 6px 14px;
-      border-radius: 10px;
-      font-size: 14px;
-      font-weight: 600;
+      padding: 6px 14px; border-radius: 10px; font-size: 14px; font-weight: 600;
     }
-
-    /* Общая зона игр */
-    .game-area {
-      flex-grow: 1;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      position: relative;
-      width: 100%;
-    }
-
-    .footer-hint {
-      padding: 16px;
-      text-align: center;
-      font-size: 14px;
-      color: var(--tg-theme-hint-color, #888888);
-    }
-
-    /* Игра 2: 10-сек спринт */
-    .tap-timer {
-      font-size: 22px;
-      font-weight: 700;
-      color: var(--tg-theme-hint-color, #888888);
-      margin-bottom: 20px;
-    }
-
-    .tap-circle {
-      width: 190px;
-      height: 190px;
-      border-radius: 50%;
-      background: var(--tg-theme-button-color, #2ea6ff);
-      color: var(--tg-theme-button-text-color, #ffffff);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      font-size: 48px;
-      font-weight: 800;
-      box-shadow: 0 10px 30px rgba(46, 166, 255, 0.35);
-      transition: transform 0.05s ease;
-    }
-
-    .tap-circle:active {
-      transform: scale(0.93);
-    }
-
-    .tap-sub {
-      font-size: 14px;
-      font-weight: 500;
-      margin-top: 4px;
-    }
-
-    /* Игра 3: Быки и коровы */
-    .bc-wrap {
-      width: 100%;
-      max-width: 440px;
-      margin: 0 auto;
-      padding: 0 16px 24px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    .mode-switch {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
-
-    .mode-btn {
-      padding: 10px;
-      border-radius: 12px;
-      border: 1px solid rgba(150, 150, 150, 0.25);
-      background: var(--tg-theme-secondary-bg-color, #1e1e1e);
-      color: var(--tg-theme-text-color, #ffffff);
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .mode-btn.active {
-      background: var(--tg-theme-button-color, #2ea6ff);
-      color: var(--tg-theme-button-text-color, #ffffff);
-      border-color: transparent;
-    }
-
-    .bc-box {
-      background: var(--tg-theme-secondary-bg-color, #1e1e1e);
-      border-radius: 14px;
-      padding: 12px 14px;
-      font-size: 14px;
-      line-height: 1.4;
-    }
-
-    .bc-status {
-      font-weight: 600;
-      color: #2ecc71;
-      margin-bottom: 4px;
-    }
-
-    .bc-slots {
-      display: flex;
-      justify-content: center;
-      gap: 10px;
-      margin: 6px 0;
-    }
-
-    .bc-slot {
-      width: 48px;
-      height: 56px;
-      border-radius: 12px;
-      background: var(--tg-theme-secondary-bg-color, #222222);
-      border: 2px solid rgba(150, 150, 150, 0.3);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 26px;
-      font-weight: 800;
-    }
-
-    .bc-keypad {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 8px;
-    }
-
-    .bc-key {
-      height: 46px;
-      border-radius: 10px;
-      border: none;
-      background: var(--tg-theme-secondary-bg-color, #262626);
-      color: var(--tg-theme-text-color, #ffffff);
-      font-size: 18px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .bc-key:disabled {
-      opacity: 0.3;
-      cursor: default;
-    }
-
-    .bc-actions {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
-
-    .bc-btn {
-      padding: 12px;
-      border-radius: 12px;
-      border: none;
-      font-size: 14px;
-      font-weight: 700;
-      cursor: pointer;
-      background: var(--tg-theme-button-color, #2ea6ff);
-      color: var(--tg-theme-button-text-color, #ffffff);
-    }
-
-    .bc-btn.secondary {
-      background: var(--tg-theme-secondary-bg-color, #2a2a2a);
-      color: var(--tg-theme-text-color, #ffffff);
-    }
-
-    .bc-btn.invite {
-      grid-column: span 2;
-      background: #2ecc71;
-      color: #0b1f12;
-    }
-
-    .bc-history {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      max-height: 210px;
-      overflow-y: auto;
-    }
-
-    .bc-row {
-      background: var(--tg-theme-secondary-bg-color, #1e1e1e);
-      border-radius: 10px;
-      padding: 8px 12px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 14px;
-    }
-
-    .bc-guess-code {
-      font-weight: 800;
-      letter-spacing: 3px;
-      font-size: 16px;
-    }
+    #game-mount { flex-grow: 1; display: flex; flex-direction: column; width: 100%; }
   </style>
 </head>
 <body>
 
-  <!-- ЭКРАН 1: ГЛАВНОЕ МЕНЮ -->
-  <div id="screen-hub" class="screen active">
+  <!-- ГЛАВНОЕ МЕНЮ -->
+  <div id="view-hub">
     <div class="topbar">
       <div class="badge" id="hub-player-name">Игрок</div>
-      <div class="badge">Игр: 3</div>
+      <div class="badge">Игр: <span id="hub-games-count">0</span></div>
     </div>
-
     <div class="hub-content">
       <div>
         <div class="hub-title">Мини-игры</div>
-        <div class="hub-subtitle">Выбери режим или прими вызов друга</div>
+        <div class="hub-subtitle">Выбери игру из каталога</div>
       </div>
-
-      <div class="game-card" onclick="openGame('bulls_cows')">
-        <div class="game-info">
-          <h3>🐂 Быки и коровы</h3>
-          <p>Угадай 4 цифры: против бота или друга по ссылке</p>
-        </div>
-        <div class="game-meta">
-          <div class="record-pill">Рекорд: <span id="hub-best-bulls_cows">0</span></div>
-          <div class="play-pill">Играть</div>
-        </div>
-      </div>
-
-      <div class="game-card" onclick="openGame('orbit_lock')">
-        <div class="game-info">
-          <h3>🎯 Orbit Lock</h3>
-          <p>Поймай бегущий шар в зелёной зоне</p>
-        </div>
-        <div class="game-meta">
-          <div class="record-pill">Рекорд: <span id="hub-best-orbit_lock">0</span></div>
-          <div class="play-pill">Играть</div>
-        </div>
-      </div>
-
-      <div class="game-card" onclick="openGame('speed_tap')">
-        <div class="game-info">
-          <h3>⚡ 10-сек спринт</h3>
-          <p>Сделай максимум тапов за 10 секунд</p>
-        </div>
-        <div class="game-meta">
-          <div class="record-pill">Рекорд: <span id="hub-best-speed_tap">0</span></div>
-          <div class="play-pill">Играть</div>
-        </div>
-      </div>
+      <div id="hub-cards" style="display:flex; flex-direction:column; gap:12px;"></div>
     </div>
   </div>
 
-  <!-- ЭКРАН 2: БЫКИ И КОРОВЫ -->
-  <div id="screen-bulls_cows" class="screen">
+  <!-- КОНТЕЙНЕР АКТИВНОЙ ИГРЫ -->
+  <div id="view-game" style="display:none; flex-direction:column; flex-grow:1;">
     <div class="topbar">
-      <button class="back-btn" onclick="goHub()">← В меню</button>
-      <div class="badge">Рекорд: <span id="best-bulls_cows">0</span></div>
+      <button class="back-btn" id="btn-back">← В меню</button>
+      <div class="badge">Рекорд: <span id="active-best-score">0</span></div>
     </div>
-
-    <div class="bc-wrap">
-      <div class="mode-switch">
-        <button id="mode-bot-btn" class="mode-btn active" onclick="setBcMode('bot')">🤖 Против бота</button>
-        <button id="mode-pvp-btn" class="mode-btn" onclick="setBcMode('pvp')">👥 Против друга</button>
-      </div>
-
-      <div class="bc-box">
-        <div class="bc-status" id="bc-status">Загрузка...</div>
-        <div id="bc-subinfo">Цифры в числе не повторяются.</div>
-      </div>
-
-      <div class="bc-slots" id="bc-slots">
-        <div class="bc-slot"></div>
-        <div class="bc-slot"></div>
-        <div class="bc-slot"></div>
-        <div class="bc-slot"></div>
-      </div>
-
-      <div class="bc-keypad" id="bc-keypad"></div>
-
-      <div class="bc-actions">
-        <button class="bc-btn secondary" onclick="bcBackspace()">← Стереть</button>
-        <button class="bc-btn" id="bc-submit-btn" onclick="bcSubmit()">Подтвердить</button>
-        <button class="bc-btn invite" id="bc-invite-btn" style="display:none;" onclick="bcInviteFriend()">
-          📩 Пригласить друга в этот матч
-        </button>
-        <button class="bc-btn secondary" style="grid-column: span 2;" onclick="bcNewMatch()">
-          🔄 Новая игра
-        </button>
-      </div>
-
-      <div class="bc-history" id="bc-history"></div>
-    </div>
-  </div>
-
-  <!-- ЭКРАН 3: ORBIT LOCK -->
-  <div id="screen-orbit_lock" class="screen">
-    <div class="topbar">
-      <button class="back-btn" onclick="goHub()">← В меню</button>
-      <div class="badge">Рекорд: <span id="best-orbit_lock">0</span></div>
-    </div>
-    <div class="game-area" id="orbit-container">
-      <canvas id="orbitCanvas"></canvas>
-    </div>
-    <div class="footer-hint">Тапни по экрану, когда шар в зелёной зоне</div>
-  </div>
-
-  <!-- ЭКРАН 4: 10-СЕК СПРИНТ -->
-  <div id="screen-speed_tap" class="screen">
-    <div class="topbar">
-      <button class="back-btn" onclick="goHub()">← В меню</button>
-      <div class="badge">Рекорд: <span id="best-speed_tap">0</span></div>
-    </div>
-    <div class="game-area" id="tap-area">
-      <div class="tap-timer" id="tap-timer">10.0 сек</div>
-      <div class="tap-circle" id="tap-btn">
-        <span id="tap-count">0</span>
-        <span class="tap-sub" id="tap-label">ЖМИ!</span>
-      </div>
-    </div>
-    <div class="footer-hint">Первый тап запускает таймер на 10 секунд</div>
+    <div id="game-mount"></div>
   </div>
 
   <script>
     const tg = window.Telegram?.WebApp;
     let userName = "Гость";
-
     if (tg) {
       tg.ready();
       tg.expand();
-      if (tg.initDataUnsafe?.user?.first_name) {
-        userName = tg.initDataUnsafe.user.first_name;
-      }
+      if (tg.initDataUnsafe?.user?.first_name) userName = tg.initDataUnsafe.user.first_name;
     }
-
     document.getElementById("hub-player-name").textContent = userName;
-
-    // --- НАСТРОЙКИ SUPABASE И TELEGRAM BOT ---
-    const SUPABASE_URL = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpxdmF1ZWNtdHJlcnljZWFraWdlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyODkwNDQsImV4cCI6MjExMTg2NTA0NH0.ckEuwt7yJzimpclwsn4hAItNl5jDeDGhHIohmCDrWok";
-    const SUPABASE_ANON_KEY = "https://jqvauecmtreryceakige.supabase.co";
-    const BOT_USERNAME = "Profitness_bot";
-    const APP_SHORT_NAME = "quarry.game";
-    // ----------------------------------------
 
     const tgUser = tg?.initDataUnsafe?.user;
     const playerId = tgUser?.id ? String(tgUser.id) : "guest_" + (localStorage.getItem("guest_uid") || (() => {
@@ -467,687 +86,161 @@
       return id;
     })());
 
-    function triggerHaptic(type, style) {
-      if (!tg?.HapticFeedback) return;
-      if (type === "impact") tg.HapticFeedback.impactOccurred(style);
-      if (type === "notification") tg.HapticFeedback.notificationOccurred(style);
-    }
+    // === ЯДРО СБОРНИКА (GameHub) ===
+    window.GameHub = {
+      tg,
+      player: { id: playerId, name: userName },
+      config: {
+        // --- ВСТАВЬТЕ ВАШИ ДАННЫЕ ОДИН РАЗ ---
+        SUPABASE_URL: "https://jqvauecmtreryceakige.supabase.co",
+        SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpxdmF1ZWNtdHJlcnljZWFraWdlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyODkwNDQsImV4cCI6MjExMTg2NTA0NH0.ckEuwt7yJzimpclwsn4hAItNl5jDeDGhHIohmCDrWo",
+        BOT_USERNAME: "Profitness_bot",
+        APP_SHORT_NAME: "quarry.game"
+      },
+      games: {},
+      scores: {},
+      activeGameId: null,
 
-    // --- РЕКОРДЫ ---
-    const scores = {
-      bulls_cows: Number(localStorage.getItem("best_bulls_cows") || 0),
-      orbit_lock: Number(localStorage.getItem("best_orbit_lock") || 0),
-      speed_tap: Number(localStorage.getItem("best_speed_tap") || 0)
-    };
+      haptic(type, style) {
+        if (!tg?.HapticFeedback) return;
+        if (type === "impact") tg.HapticFeedback.impactOccurred(style);
+        if (type === "notification") tg.HapticFeedback.notificationOccurred(style);
+      },
 
-    function renderScores() {
-      for (const gameId of Object.keys(scores)) {
-        const hubEl = document.getElementById(`hub-best-${gameId}`);
-        const gameEl = document.getElementById(`best-${gameId}`);
-        if (hubEl) hubEl.textContent = scores[gameId];
-        if (gameEl) gameEl.textContent = scores[gameId];
-      }
-    }
-    renderScores();
+      getBestScore(gameId) {
+        return this.scores[gameId] || Number(localStorage.getItem(`best_${gameId}`) || 0);
+      },
 
-    async function loadAllCloudScores() {
-      if (!SUPABASE_URL.startsWith("http")) return;
-      try {
-        const res = await fetch(
-          `${SUPABASE_URL}/rest/v1/game_scores?tg_user_id=eq.${encodeURIComponent(playerId)}&select=game_id,best_score`,
-          {
+      async saveScore(gameId, newScore) {
+        const current = this.getBestScore(gameId);
+        if (newScore <= current) return;
+        this.scores[gameId] = newScore;
+        localStorage.setItem(`best_${gameId}`, newScore);
+        if (this.activeGameId === gameId) {
+          document.getElementById("active-best-score").textContent = newScore;
+        }
+        this.renderHub();
+
+        const { SUPABASE_URL, SUPABASE_ANON_KEY } = this.config;
+        if (!SUPABASE_URL.startsWith("http")) return;
+        try {
+          await fetch(`${SUPABASE_URL}/rest/v1/game_scores?on_conflict=tg_user_id,game_id`, {
+            method: "POST",
             headers: {
               apikey: SUPABASE_ANON_KEY,
-              Authorization: `Bearer ${SUPABASE_ANON_KEY}`
+              Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+              "Content-Type": "application/json",
+              Prefer: "resolution=merge-duplicates"
+            },
+            body: JSON.stringify({
+              tg_user_id: playerId,
+              game_id: gameId,
+              player_name: userName,
+              best_score: newScore,
+              updated_at: new Date().toISOString()
+            })
+          });
+        } catch (err) {
+          console.error("Ошибка сохранения:", err);
+        }
+      },
+
+      register(gameDef) {
+        this.games[gameDef.id] = gameDef;
+        this.scores[gameDef.id] = this.getBestScore(gameDef.id);
+        this.renderHub();
+      },
+
+      renderHub() {
+        const cardsEl = document.getElementById("hub-cards");
+        const list = Object.values(this.games);
+        document.getElementById("hub-games-count").textContent = list.length;
+        cardsEl.innerHTML = "";
+
+        for (const g of list) {
+          const card = document.createElement("div");
+          card.className = "game-card";
+          card.innerHTML = `
+            <div class="game-info">
+              <h3>${g.icon} ${g.title}</h3>
+              <p>${g.desc}</p>
+            </div>
+            <div class="game-meta">
+              <div class="record-pill">Рекорд: ${this.getBestScore(g.id)}</div>
+              <div class="play-pill">Играть</div>
+            </div>
+          `;
+          card.onclick = () => this.open(g.id);
+          cardsEl.appendChild(card);
+        }
+      },
+
+      open(gameId, extraParam = null) {
+        const game = this.games[gameId];
+        if (!game) return;
+        this.activeGameId = gameId;
+        document.getElementById("view-hub").style.display = "none";
+        document.getElementById("view-game").style.display = "flex";
+        document.getElementById("active-best-score").textContent = this.getBestScore(gameId);
+
+        const mountEl = document.getElementById("game-mount");
+        mountEl.innerHTML = "";
+        this.haptic("impact", "light");
+        game.mount(mountEl, this, extraParam);
+      },
+
+      close() {
+        if (this.activeGameId && this.games[this.activeGameId]?.unmount) {
+          this.games[this.activeGameId].unmount();
+        }
+        this.activeGameId = null;
+        document.getElementById("game-mount").innerHTML = "";
+        document.getElementById("view-game").style.display = "none";
+        document.getElementById("view-hub").style.display = "block";
+        this.renderHub();
+        this.haptic("impact", "light");
+      },
+
+      async loadCloudScores() {
+        const { SUPABASE_URL, SUPABASE_ANON_KEY } = this.config;
+        if (!SUPABASE_URL.startsWith("http")) return;
+        try {
+          const res = await fetch(
+            `${SUPABASE_URL}/rest/v1/game_scores?tg_user_id=eq.${encodeURIComponent(playerId)}&select=game_id,best_score`,
+            { headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` } }
+          );
+          const rows = await res.json();
+          if (Array.isArray(rows)) {
+            for (const row of rows) {
+              if (row.best_score > this.getBestScore(row.game_id)) {
+                this.scores[row.game_id] = row.best_score;
+                localStorage.setItem(`best_${row.game_id}`, row.best_score);
+              }
             }
+            this.renderHub();
           }
-        );
-        const rows = await res.json();
-        if (Array.isArray(rows)) {
-          for (const row of rows) {
-            if (row.game_id in scores && row.best_score > scores[row.game_id]) {
-              scores[row.game_id] = row.best_score;
-              localStorage.setItem(`best_${row.game_id}`, row.best_score);
-            }
-          }
-          renderScores();
-        }
-      } catch (err) {
-        console.error("Ошибка загрузки рекордов:", err);
-      }
-    }
-
-    async function updateBestScore(gameId, newScore) {
-      if (newScore <= (scores[gameId] || 0)) return;
-      scores[gameId] = newScore;
-      localStorage.setItem(`best_${gameId}`, newScore);
-      renderScores();
-
-      if (!SUPABASE_URL.startsWith("http")) return;
-      try {
-        await fetch(`${SUPABASE_URL}/rest/v1/game_scores?on_conflict=tg_user_id,game_id`, {
-          method: "POST",
-          headers: {
-            apikey: SUPABASE_ANON_KEY,
-            Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-            "Content-Type": "application/json",
-            Prefer: "resolution=merge-duplicates"
-          },
-          body: JSON.stringify({
-            tg_user_id: playerId,
-            game_id: gameId,
-            player_name: userName,
-            best_score: newScore,
-            updated_at: new Date().toISOString()
-          })
-        });
-      } catch (err) {
-        console.error("Ошибка сохранения рекорда:", err);
-      }
-    }
-
-    loadAllCloudScores();
-
-    // --- НАВИГАЦИЯ ---
-    let activeScreen = "hub";
-    let pvpPollTimer = null;
-
-    function openGame(gameId) {
-      document.querySelectorAll(".screen").forEach(el => el.classList.remove("active"));
-      document.getElementById(`screen-${gameId}`).classList.add("active");
-      activeScreen = gameId;
-      triggerHaptic("impact", "light");
-
-      if (gameId === "orbit_lock") {
-        resizeOrbitCanvas();
-        orbitState = "START";
-      } else if (gameId === "speed_tap") {
-        resetTapGame();
-      } else if (gameId === "bulls_cows") {
-        initBullsCowsScreen();
-      }
-    }
-
-    function goHub() {
-      clearInterval(tapInterval);
-      clearInterval(pvpPollTimer);
-      document.querySelectorAll(".screen").forEach(el => el.classList.remove("active"));
-      document.getElementById("screen-hub").classList.add("active");
-      activeScreen = "hub";
-      triggerHaptic("impact", "light");
-    }
-
-    // ==========================================
-    // ИГРА 1: БЫКИ И КОРОВЫ (БОТ + ДРУГ ПО ССЫЛКЕ)
-    // ==========================================
-    let bcMode = "bot"; // "bot" или "pvp"
-    let bcDigits = [];
-    let bcBotSecret = "";
-    let bcBotHistory = [];
-    let bcBotFinished = false;
-
-    let bcMatch = null;
-    let bcPhase = "guess"; // "guess" или "set_secret"
-    let bcStatusText = "";
-    let bcSubText = "";
-
-    function generateRandomSecret() {
-      const pool = ["0","1","2","3","4","5","6","7","8","9"];
-      for (let i = pool.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [pool[i], pool[j]] = [pool[j], pool[i]];
-      }
-      return pool.slice(0, 4).join("");
-    }
-
-    function calcBullsAndCows(secret, guess) {
-      let bulls = 0;
-      let cows = 0;
-      for (let i = 0; i < 4; i++) {
-        if (guess[i] === secret[i]) {
-          bulls++;
-        } else if (secret.includes(guess[i])) {
-          cows++;
+        } catch (err) {
+          console.error("Ошибка загрузки рекордов:", err);
         }
       }
-      return { bulls, cows };
-    }
+    };
 
-    function renderBcKeypad() {
-      const kp = document.getElementById("bc-keypad");
-      kp.innerHTML = "";
-      for (let d = 0; d <= 9; d++) {
-        const strD = String(d);
-        const btn = document.createElement("button");
-        btn.className = "bc-key";
-        btn.textContent = strD;
-        btn.disabled = bcDigits.includes(strD) || bcDigits.length >= 4;
-        btn.onclick = () => {
-          if (bcDigits.length < 4 && !bcDigits.includes(strD)) {
-            bcDigits.push(strD);
-            triggerHaptic("impact", "light");
-            renderBcUI();
-          }
-        };
-        kp.appendChild(btn);
-      }
-    }
+    document.getElementById("btn-back").onclick = () => GameHub.close();
+  </script>
 
-    function renderBcUI() {
-      const slots = document.querySelectorAll("#bc-slots .bc-slot");
-      slots.forEach((slot, idx) => {
-        slot.textContent = bcDigits[idx] || "";
-      });
+  <!-- ПОДКЛЮЧАЕМ ИГРЫ (каждая в своём отдельном файле!) -->
+  <script src="games/speed-tap.js"></script>
+  <script src="games/orbit-lock.js"></script>
 
-      document.getElementById("mode-bot-btn").classList.toggle("active", bcMode === "bot");
-      document.getElementById("mode-pvp-btn").classList.toggle("active", bcMode === "pvp");
-      document.getElementById("bc-status").textContent = bcStatusText;
-      document.getElementById("bc-subinfo").textContent = bcSubText;
+  <script>
+    // Загружаем облачные рекорды после регистрации всех игр
+    GameHub.loadCloudScores();
 
-      const inviteBtn = document.getElementById("bc-invite-btn");
-      inviteBtn.style.display = (bcMode === "pvp" && bcMatch?.match_code) ? "block" : "none";
-
-      renderBcKeypad();
-
-      const histEl = document.getElementById("bc-history");
-      histEl.innerHTML = "";
-      const list = bcMode === "bot" ? bcBotHistory : (bcMatch?.history || []);
-      for (let i = list.length - 1; i >= 0; i--) {
-        const item = list[i];
-        const row = document.createElement("div");
-        row.className = "bc-row";
-        const who = bcMode === "pvp" ? `<span style="opacity:0.7;">${item.byName}:</span> ` : "";
-        row.innerHTML = `
-          <div>${who}<span class="bc-guess-code">${item.guess}</span></div>
-          <div>🐂 <b>${item.bulls}</b> &nbsp; 🐄 <b>${item.cows}</b></div>
-        `;
-        histEl.appendChild(row);
-      }
-    }
-
-    function bcBackspace() {
-      if (bcDigits.length > 0) {
-        bcDigits.pop();
-        triggerHaptic("impact", "light");
-        renderBcUI();
-      }
-    }
-
-    function startBotGame() {
-      bcBotSecret = generateRandomSecret();
-      bcBotHistory = [];
-      bcBotFinished = false;
-      bcDigits = [];
-      bcPhase = "guess";
-      bcStatusText = "Бот загадал 4 разные цифры. Угадай!";
-      bcSubText = "Бык — цифра на своём месте, корова — в числе, но на другом.";
-      renderBcUI();
-    }
-
-    async function fetchMatch(code) {
-      if (!SUPABASE_URL.startsWith("http")) return null;
-      const res = await fetch(
-        `${SUPABASE_URL}/rest/v1/bc_matches?match_code=eq.${encodeURIComponent(code)}&select=*`,
-        {
-          headers: {
-            apikey: SUPABASE_ANON_KEY,
-            Authorization: `Bearer ${SUPABASE_ANON_KEY}`
-          }
-        }
-      );
-      const rows = await res.json();
-      return Array.isArray(rows) && rows.length > 0 ? rows[0] : null;
-    }
-
-    async function upsertMatch(matchObj) {
-      if (!SUPABASE_URL.startsWith("http")) return;
-      matchObj.updated_at = new Date().toISOString();
-      await fetch(`${SUPABASE_URL}/rest/v1/bc_matches?on_conflict=match_code`, {
-        method: "POST",
-        headers: {
-          apikey: SUPABASE_ANON_KEY,
-          Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-          "Content-Type": "application/json",
-          Prefer: "resolution=merge-duplicates"
-        },
-        body: JSON.stringify(matchObj)
-      });
-    }
-
-    function syncPvpState(match) {
-      bcMatch = match;
-      if (!match) return;
-
-      if (match.status === "finished") {
-        bcPhase = "done";
-        const iWon = match.winner_tg_id === playerId;
-        bcStatusText = iWon ? "🏆 Вы победили в дуэли!" : "Победил соперник";
-        bcSubText = `Ваше число: ${match.creator_tg_id === playerId ? match.creator_secret : match.opponent_secret}`;
-        renderBcUI();
-        return;
-      }
-
-      const isCreator = match.creator_tg_id === playerId;
-      if (!isCreator && !match.opponent_tg_id) {
-        match.opponent_tg_id = playerId;
-        match.opponent_name = userName;
-        upsertMatch(match);
-      }
-
-      const mySecret = isCreator ? match.creator_secret : match.opponent_secret;
-      if (!mySecret) {
-        bcPhase = "set_secret";
-        bcStatusText = "Загадайте своё 4-значное число для друга";
-        bcSubText = "Соперник будет пытаться угадать именно его.";
-        renderBcUI();
-        return;
-      }
-
-      if (match.status === "waiting" || !match.opponent_secret) {
-        bcPhase = "wait_secret";
-        bcStatusText = "Ждём, когда второй игрок загадает число";
-        bcSubText = `Код матча: ${match.match_code}. Нажмите «Пригласить друга».`;
-        renderBcUI();
-        return;
-      }
-
-      bcPhase = "guess";
-      const isMyTurn = match.turn_tg_id === playerId;
-      bcStatusText = isMyTurn ? "Ваш ход! Введите 4 цифры" : "Ход соперника — ждём...";
-      bcSubText = `Соперник: ${isCreator ? (match.opponent_name || "Игрок 2") : match.creator_name}`;
-      renderBcUI();
-    }
-
-    async function createPvpMatchWithSecret(secretValue) {
-      const code = Math.random().toString(36).slice(2, 8);
-      const newMatch = {
-        match_code: code,
-        creator_tg_id: playerId,
-        creator_name: userName,
-        creator_secret: secretValue,
-        opponent_tg_id: null,
-        opponent_name: null,
-        opponent_secret: null,
-        turn_tg_id: playerId,
-        status: "waiting",
-        winner_tg_id: null,
-        history: []
-      };
-      await upsertMatch(newMatch);
-      syncPvpState(newMatch);
-      startPvpPolling();
-    }
-
-    async function joinExistingMatch(code) {
-      bcMode = "pvp";
-      bcDigits = [];
-      const existing = await fetchMatch(code);
-      if (!existing) {
-        bcStatusText = "Матч не найден — создайте новый";
-        bcSubText = "";
-        renderBcUI();
-        return;
-      }
-      syncPvpState(existing);
-      startPvpPolling();
-    }
-
-    function startPvpPolling() {
-      clearInterval(pvpPollTimer);
-      pvpPollTimer = setInterval(async () => {
-        if (activeScreen !== "bulls_cows" || bcMode !== "pvp" || !bcMatch?.match_code) return;
-        const fresh = await fetchMatch(bcMatch.match_code);
-        if (fresh) {
-          const prevStr = JSON.stringify(bcMatch);
-          const nextStr = JSON.stringify(fresh);
-          if (prevStr !== nextStr) {
-            syncPvpState(fresh);
-          }
-        }
-      }, 3000);
-    }
-
-    async function bcSubmit() {
-      if (bcDigits.length !== 4) return;
-      const code = bcDigits.join("");
-      bcDigits = [];
-
-      if (bcMode === "bot") {
-        if (bcBotFinished) {
-          startBotGame();
-          return;
-        }
-        const { bulls, cows } = calcBullsAndCows(bcBotSecret, code);
-        bcBotHistory.push({ guess: code, bulls, cows, byName: userName });
-
-        if (bulls === 4) {
-          bcBotFinished = true;
-          const pts = Math.max(10, 105 - bcBotHistory.length * 5);
-          bcStatusText = `🎉 Угадали за ${bcBotHistory.length} ход(ов)! +${pts} к рейтингу`;
-          bcSubText = "Нажмите «Подтвердить» или «Новая игра» для реванша.";
-          updateBestScore("bulls_cows", pts);
-          triggerHaptic("notification", "success");
-        } else {
-          bcStatusText = `Результат: ${bulls} бык(а), ${cows} коров(ы)`;
-          triggerHaptic("impact", "medium");
-        }
-        renderBcUI();
-        return;
-      }
-
-      // Режим против друга (PvP)
-      if (!bcMatch) {
-        await createPvpMatchWithSecret(code);
-        triggerHaptic("notification", "success");
-        return;
-      }
-
-      const isCreator = bcMatch.creator_tg_id === playerId;
-      if (bcPhase === "set_secret") {
-        if (isCreator) bcMatch.creator_secret = code;
-        else bcMatch.opponent_secret = code;
-
-        if (bcMatch.creator_secret && bcMatch.opponent_secret) {
-          bcMatch.status = "active";
-          bcMatch.turn_tg_id = bcMatch.creator_tg_id;
-        }
-        await upsertMatch(bcMatch);
-        syncPvpState(bcMatch);
-        triggerHaptic("notification", "success");
-        return;
-      }
-
-      if (bcPhase === "guess" && bcMatch.turn_tg_id === playerId) {
-        const targetSecret = isCreator ? bcMatch.opponent_secret : bcMatch.creator_secret;
-        const { bulls, cows } = calcBullsAndCows(targetSecret, code);
-        bcMatch.history.push({
-          guess: code,
-          bulls,
-          cows,
-          byName: userName
-        });
-
-        if (bulls === 4) {
-          bcMatch.status = "finished";
-          bcMatch.winner_tg_id = playerId;
-          const winPts = Math.max(20, 120 - bcMatch.history.length * 4);
-          updateBestScore("bulls_cows", winPts);
-          triggerHaptic("notification", "success");
-        } else {
-          const nextTurn = isCreator ? bcMatch.opponent_tg_id : bcMatch.creator_tg_id;
-          bcMatch.turn_tg_id = nextTurn;
-          triggerHaptic("impact", "medium");
-        }
-
-        await upsertMatch(bcMatch);
-        syncPvpState(bcMatch);
-      }
-    }
-
-    function bcInviteFriend() {
-      if (!bcMatch?.match_code) return;
-      const startParam = `bc_${bcMatch.match_code}`;
-      const appLink = `https://t.me/${BOT_USERNAME}/${APP_SHORT_NAME}?startapp=${encodeURIComponent(startParam)}`;
-      const inviteText = `Го сыграем в «Быки и коровы»! Заходи по ссылке:`;
-      const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(appLink)}&text=${encodeURIComponent(inviteText)}`;
-
-      if (tg?.openTelegramLink) {
-        tg.openTelegramLink(shareUrl);
-      } else {
-        prompt("Скопируйте ссылку и отправьте другу:", appLink);
-      }
-    }
-
-    function setBcMode(mode) {
-      bcMode = mode;
-      bcDigits = [];
-      clearInterval(pvpPollTimer);
-      if (mode === "bot") {
-        startBotGame();
-      } else {
-        bcMatch = null;
-        bcPhase = "set_secret";
-        bcStatusText = "Загадайте своё 4-значное число для создания матча";
-        bcSubText = "После подтверждения появится кнопка приглашения друга.";
-        renderBcUI();
-      }
-    }
-
-    function bcNewMatch() {
-      bcDigits = [];
-      if (bcMode === "bot") {
-        startBotGame();
-      } else {
-        setBcMode("pvp");
-      }
-    }
-
-    function initBullsCowsScreen() {
-      if (bcMode === "bot") {
-        startBotGame();
-      } else if (bcMatch?.match_code) {
-        syncPvpState(bcMatch);
-        startPvpPolling();
-      } else {
-        setBcMode("pvp");
-      }
-    }
-
-    // Проверка стартового параметра при открытии Mini App по приглашению друга
+    // Обработка приглашений по ссылке (?startapp=bc_...)
     const startParam = tg?.initDataUnsafe?.start_param || new URLSearchParams(window.location.search).get("tgWebAppStartParam");
-    if (startParam && startParam.startsWith("bc_")) {
-      const invitedCode = startParam.replace(/^bc_/, "");
-      openGame("bulls_cows");
-      joinExistingMatch(invitedCode);
+    if (startParam && startParam.startsWith("bc_") && GameHub.games["bulls_cows"]) {
+      GameHub.open("bulls_cows", startParam.replace(/^bc_/, ""));
     }
-
-    // ==========================================
-    // ИГРА 2: ORBIT LOCK
-    // ==========================================
-    const orbitCanvas = document.getElementById("orbitCanvas");
-    const orbitCtx = orbitCanvas.getContext("2d");
-    const orbitContainer = document.getElementById("orbit-container");
-
-    let oWidth, oHeight, oCenterX, oCenterY, oRadius;
-    let orbitState = "START";
-    let orbitScore = 0;
-    let ballAngle = 0;
-    let orbitSpeed = 2.4;
-    let orbitDir = 1;
-    let targetStart = 0;
-    let targetSize = 0.75;
-    let pulseScale = 1;
-    let lastTime = performance.now();
-
-    function resizeOrbitCanvas() {
-      const dpr = window.devicePixelRatio || 1;
-      oWidth = orbitContainer.clientWidth;
-      oHeight = orbitContainer.clientHeight;
-      if (!oWidth || !oHeight) return;
-      orbitCanvas.width = oWidth * dpr;
-      orbitCanvas.height = oHeight * dpr;
-      orbitCanvas.style.width = oWidth + "px";
-      orbitCanvas.style.height = oHeight + "px";
-      orbitCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-      oCenterX = oWidth / 2;
-      oCenterY = oHeight / 2;
-      oRadius = Math.min(oWidth, oHeight) * 0.34;
-    }
-
-    window.addEventListener("resize", resizeOrbitCanvas);
-
-    function spawnTarget() {
-      const minGap = 1.2;
-      const randomOffset = minGap + Math.random() * (Math.PI * 2 - minGap * 2);
-      targetStart = (ballAngle + randomOffset) % (Math.PI * 2);
-      targetSize = Math.max(0.25, 0.75 - orbitScore * 0.022);
-    }
-
-    function normalizeAngle(angle) {
-      return ((angle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
-    }
-
-    function isBallInTarget() {
-      const a = normalizeAngle(ballAngle);
-      const start = normalizeAngle(targetStart);
-      const end = normalizeAngle(start + targetSize);
-      const tol = 0.06;
-      const startTol = normalizeAngle(start - tol);
-      const endTol = normalizeAngle(end + tol);
-      return startTol < endTol ? (a >= startTol && a <= endTol) : (a >= startTol || a <= endTol);
-    }
-
-    orbitContainer.addEventListener("pointerdown", (e) => {
-      e.preventDefault();
-      if (orbitState === "START" || orbitState === "GAMEOVER") {
-        orbitScore = 0;
-        orbitSpeed = 2.4;
-        orbitDir = 1;
-        ballAngle = -Math.PI / 2;
-        spawnTarget();
-        orbitState = "PLAYING";
-        triggerHaptic("impact", "light");
-        return;
-      }
-
-      if (orbitState === "PLAYING") {
-        if (isBallInTarget()) {
-          orbitScore++;
-          pulseScale = 1.12;
-          orbitDir *= -1;
-          orbitSpeed = Math.min(5.5, 2.4 + orbitScore * 0.14);
-          spawnTarget();
-          updateBestScore("orbit_lock", orbitScore);
-          triggerHaptic("impact", "medium");
-        } else {
-          orbitState = "GAMEOVER";
-          triggerHaptic("notification", "error");
-        }
-      }
-    });
-
-    function loop(now) {
-      const dt = Math.min(0.05, (now - lastTime) / 1000);
-      lastTime = now;
-
-      if (activeScreen === "orbit_lock" && oWidth > 0) {
-        if (orbitState === "PLAYING") ballAngle += orbitSpeed * orbitDir * dt;
-        if (pulseScale > 1) pulseScale = Math.max(1, pulseScale - dt * 1.5);
-
-        orbitCtx.clearRect(0, 0, oWidth, oHeight);
-        const r = oRadius * pulseScale;
-
-        orbitCtx.beginPath();
-        orbitCtx.arc(oCenterX, oCenterY, r, 0, Math.PI * 2);
-        orbitCtx.strokeStyle = "rgba(150, 150, 150, 0.2)";
-        orbitCtx.lineWidth = 18;
-        orbitCtx.stroke();
-
-        if (orbitState === "PLAYING" || orbitState === "GAMEOVER") {
-          orbitCtx.beginPath();
-          orbitCtx.arc(oCenterX, oCenterY, r, targetStart, targetStart + targetSize);
-          orbitCtx.strokeStyle = orbitState === "GAMEOVER" ? "#ff4d4d" : "#2ecc71";
-          orbitCtx.lineWidth = 18;
-          orbitCtx.lineCap = "round";
-          orbitCtx.stroke();
-        }
-
-        const bx = oCenterX + Math.cos(ballAngle) * r;
-        const by = oCenterY + Math.sin(ballAngle) * r;
-        orbitCtx.beginPath();
-        orbitCtx.arc(bx, by, 12, 0, Math.PI * 2);
-        orbitCtx.fillStyle = "#ffffff";
-        orbitCtx.fill();
-
-        orbitCtx.textAlign = "center";
-        orbitCtx.textBaseline = "middle";
-        const textColor = getComputedStyle(document.body).color || "#ffffff";
-
-        if (orbitState === "START") {
-          orbitCtx.fillStyle = textColor;
-          orbitCtx.font = "bold 24px sans-serif";
-          orbitCtx.fillText("ТАПНИ", oCenterX, oCenterY - 12);
-          orbitCtx.font = "16px sans-serif";
-          orbitCtx.fillStyle = "#888888";
-          orbitCtx.fillText("чтобы начать", oCenterX, oCenterY + 16);
-        } else if (orbitState === "PLAYING") {
-          orbitCtx.fillStyle = textColor;
-          orbitCtx.font = "bold 56px sans-serif";
-          orbitCtx.fillText(orbitScore, oCenterX, oCenterY);
-        } else if (orbitState === "GAMEOVER") {
-          orbitCtx.fillStyle = "#ff4d4d";
-          orbitCtx.font = "bold 22px sans-serif";
-          orbitCtx.fillText("ПРОМАХ!", oCenterX, oCenterY - 32);
-          orbitCtx.fillStyle = textColor;
-          orbitCtx.font = "bold 48px sans-serif";
-          orbitCtx.fillText(orbitScore, oCenterX, oCenterY + 14);
-          orbitCtx.fillStyle = "#888888";
-          orbitCtx.font = "14px sans-serif";
-          orbitCtx.fillText("Тапни для рестарта", oCenterX, oCenterY + 52);
-        }
-      }
-
-      requestAnimationFrame(loop);
-    }
-    requestAnimationFrame(loop);
-
-    // ==========================================
-    // ИГРА 3: 10-СЕКУНДНЫЙ СПРИНТ
-    // ==========================================
-    const tapBtn = document.getElementById("tap-btn");
-    const tapCountEl = document.getElementById("tap-count");
-    const tapTimerEl = document.getElementById("tap-timer");
-    const tapLabelEl = document.getElementById("tap-label");
-
-    let tapState = "READY";
-    let tapCount = 0;
-    let tapTimeLeft = 10.0;
-    let tapInterval = null;
-
-    function resetTapGame() {
-      clearInterval(tapInterval);
-      tapState = "READY";
-      tapCount = 0;
-      tapTimeLeft = 10.0;
-      tapCountEl.textContent = "0";
-      tapTimerEl.textContent = "10.0 сек";
-      tapLabelEl.textContent = "ЖМИ!";
-    }
-
-    tapBtn.addEventListener("pointerdown", (e) => {
-      e.preventDefault();
-      if (tapState === "DONE") {
-        resetTapGame();
-        triggerHaptic("impact", "light");
-        return;
-      }
-
-      if (tapState === "READY") {
-        tapState = "RUNNING";
-        tapLabelEl.textContent = "БЫСТРЕЕ!";
-        const startTs = performance.now();
-        tapInterval = setInterval(() => {
-          const elapsed = (performance.now() - startTs) / 1000;
-          tapTimeLeft = Math.max(0, 10 - elapsed);
-          tapTimerEl.textContent = tapTimeLeft.toFixed(1) + " сек";
-
-          if (tapTimeLeft <= 0) {
-            clearInterval(tapInterval);
-            tapState = "DONE";
-            tapLabelEl.textContent = "ЕЩЁ РАЗ";
-            updateBestScore("speed_tap", tapCount);
-            triggerHaptic("notification", "success");
-          }
-        }, 50);
-      }
-
-      if (tapState === "RUNNING") {
-        tapCount++;
-        tapCountEl.textContent = tapCount;
-        triggerHaptic("impact", "light");
-      }
-    });
   </script>
 </body>
 </html>
