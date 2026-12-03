@@ -235,6 +235,7 @@
   <script src="games/sea-battle.js"></script>
   <script src="games/dots-boxes.js"></script>
   <script src="games/five-in-row.js"></script>
+  <script src="games/dots-capture.js"></script>
 
   <script>
     GameHub.loadCloudScores();
@@ -248,6 +249,8 @@
       GameHub.open("dots_boxes", startParam.replace(/^db_/, ""));
     } else if (startParam && startParam.startsWith("fr_") && GameHub.games["five_in_row"]) {
       GameHub.open("five_in_row", startParam.replace(/^fr_/, ""));
+    } else if (startParam && startParam.startsWith("dc_") && GameHub.games["dots_capture"]) {
+      GameHub.open("dots_capture", startParam.replace(/^dc_/, ""));
     }
   </script>
 </body>
