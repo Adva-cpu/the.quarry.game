@@ -18,8 +18,7 @@
       background-color: var(--tg-theme-bg-color, #121212);
       color: var(--tg-theme-text-color, #ffffff);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      height: 100vh;
-      overflow: hidden;
+      min-height: 100vh;
       display: flex;
       flex-direction: column;
     }
@@ -32,6 +31,7 @@
       align-items: center;
       font-size: 15px;
       font-weight: 600;
+      flex-shrink: 0;
     }
 
     .badge {
@@ -56,20 +56,18 @@
       flex-direction: column;
       flex-grow: 1;
       width: 100%;
-      height: 100%;
     }
 
     .screen.active {
       display: flex;
     }
 
-    /* Лобби (главное меню) */
+    /* Лобби */
     .hub-content {
       padding: 10px 18px 24px;
       display: flex;
       flex-direction: column;
       gap: 14px;
-      overflow-y: auto;
     }
 
     .hub-title {
@@ -81,7 +79,7 @@
     .hub-subtitle {
       font-size: 14px;
       color: var(--tg-theme-hint-color, #888888);
-      margin-bottom: 10px;
+      margin-bottom: 8px;
     }
 
     .game-card {
@@ -137,18 +135,14 @@
       width: 100%;
     }
 
-    canvas {
-      display: block;
-    }
-
     .footer-hint {
-      padding: 18px;
+      padding: 16px;
       text-align: center;
       font-size: 14px;
       color: var(--tg-theme-hint-color, #888888);
     }
 
-    /* Стили для игры 2: Спринт тапов */
+    /* Игра 2: 10-сек спринт */
     .tap-timer {
       font-size: 22px;
       font-weight: 700;
@@ -181,21 +175,174 @@
       font-weight: 500;
       margin-top: 4px;
     }
+
+    /* Игра 3: Быки и коровы */
+    .bc-wrap {
+      width: 100%;
+      max-width: 440px;
+      margin: 0 auto;
+      padding: 0 16px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .mode-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .mode-btn {
+      padding: 10px;
+      border-radius: 12px;
+      border: 1px solid rgba(150, 150, 150, 0.25);
+      background: var(--tg-theme-secondary-bg-color, #1e1e1e);
+      color: var(--tg-theme-text-color, #ffffff);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .mode-btn.active {
+      background: var(--tg-theme-button-color, #2ea6ff);
+      color: var(--tg-theme-button-text-color, #ffffff);
+      border-color: transparent;
+    }
+
+    .bc-box {
+      background: var(--tg-theme-secondary-bg-color, #1e1e1e);
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 14px;
+      line-height: 1.4;
+    }
+
+    .bc-status {
+      font-weight: 600;
+      color: #2ecc71;
+      margin-bottom: 4px;
+    }
+
+    .bc-slots {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin: 6px 0;
+    }
+
+    .bc-slot {
+      width: 48px;
+      height: 56px;
+      border-radius: 12px;
+      background: var(--tg-theme-secondary-bg-color, #222222);
+      border: 2px solid rgba(150, 150, 150, 0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      font-weight: 800;
+    }
+
+    .bc-keypad {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+    }
+
+    .bc-key {
+      height: 46px;
+      border-radius: 10px;
+      border: none;
+      background: var(--tg-theme-secondary-bg-color, #262626);
+      color: var(--tg-theme-text-color, #ffffff);
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .bc-key:disabled {
+      opacity: 0.3;
+      cursor: default;
+    }
+
+    .bc-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .bc-btn {
+      padding: 12px;
+      border-radius: 12px;
+      border: none;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      background: var(--tg-theme-button-color, #2ea6ff);
+      color: var(--tg-theme-button-text-color, #ffffff);
+    }
+
+    .bc-btn.secondary {
+      background: var(--tg-theme-secondary-bg-color, #2a2a2a);
+      color: var(--tg-theme-text-color, #ffffff);
+    }
+
+    .bc-btn.invite {
+      grid-column: span 2;
+      background: #2ecc71;
+      color: #0b1f12;
+    }
+
+    .bc-history {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 210px;
+      overflow-y: auto;
+    }
+
+    .bc-row {
+      background: var(--tg-theme-secondary-bg-color, #1e1e1e);
+      border-radius: 10px;
+      padding: 8px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 14px;
+    }
+
+    .bc-guess-code {
+      font-weight: 800;
+      letter-spacing: 3px;
+      font-size: 16px;
+    }
   </style>
 </head>
 <body>
 
-  <!-- ЭКРАН 1: ГЛАВНОЕ МЕНЮ (СБОРНИК) -->
+  <!-- ЭКРАН 1: ГЛАВНОЕ МЕНЮ -->
   <div id="screen-hub" class="screen active">
     <div class="topbar">
       <div class="badge" id="hub-player-name">Игрок</div>
-      <div class="badge">Игр: 2</div>
+      <div class="badge">Игр: 3</div>
     </div>
 
     <div class="hub-content">
       <div>
         <div class="hub-title">Мини-игры</div>
-        <div class="hub-subtitle">Выбери режим и побей свой рекорд</div>
+        <div class="hub-subtitle">Выбери режим или прими вызов друга</div>
+      </div>
+
+      <div class="game-card" onclick="openGame('bulls_cows')">
+        <div class="game-info">
+          <h3>🐂 Быки и коровы</h3>
+          <p>Угадай 4 цифры: против бота или друга по ссылке</p>
+        </div>
+        <div class="game-meta">
+          <div class="record-pill">Рекорд: <span id="hub-best-bulls_cows">0</span></div>
+          <div class="play-pill">Играть</div>
+        </div>
       </div>
 
       <div class="game-card" onclick="openGame('orbit_lock')">
@@ -222,7 +369,49 @@
     </div>
   </div>
 
-  <!-- ЭКРАН 2: ИГРА ORBIT LOCK -->
+  <!-- ЭКРАН 2: БЫКИ И КОРОВЫ -->
+  <div id="screen-bulls_cows" class="screen">
+    <div class="topbar">
+      <button class="back-btn" onclick="goHub()">← В меню</button>
+      <div class="badge">Рекорд: <span id="best-bulls_cows">0</span></div>
+    </div>
+
+    <div class="bc-wrap">
+      <div class="mode-switch">
+        <button id="mode-bot-btn" class="mode-btn active" onclick="setBcMode('bot')">🤖 Против бота</button>
+        <button id="mode-pvp-btn" class="mode-btn" onclick="setBcMode('pvp')">👥 Против друга</button>
+      </div>
+
+      <div class="bc-box">
+        <div class="bc-status" id="bc-status">Загрузка...</div>
+        <div id="bc-subinfo">Цифры в числе не повторяются.</div>
+      </div>
+
+      <div class="bc-slots" id="bc-slots">
+        <div class="bc-slot"></div>
+        <div class="bc-slot"></div>
+        <div class="bc-slot"></div>
+        <div class="bc-slot"></div>
+      </div>
+
+      <div class="bc-keypad" id="bc-keypad"></div>
+
+      <div class="bc-actions">
+        <button class="bc-btn secondary" onclick="bcBackspace()">← Стереть</button>
+        <button class="bc-btn" id="bc-submit-btn" onclick="bcSubmit()">Подтвердить</button>
+        <button class="bc-btn invite" id="bc-invite-btn" style="display:none;" onclick="bcInviteFriend()">
+          📩 Пригласить друга в этот матч
+        </button>
+        <button class="bc-btn secondary" style="grid-column: span 2;" onclick="bcNewMatch()">
+          🔄 Новая игра
+        </button>
+      </div>
+
+      <div class="bc-history" id="bc-history"></div>
+    </div>
+  </div>
+
+  <!-- ЭКРАН 3: ORBIT LOCK -->
   <div id="screen-orbit_lock" class="screen">
     <div class="topbar">
       <button class="back-btn" onclick="goHub()">← В меню</button>
@@ -234,7 +423,7 @@
     <div class="footer-hint">Тапни по экрану, когда шар в зелёной зоне</div>
   </div>
 
-  <!-- ЭКРАН 3: ИГРА 10-СЕК СПРИНТ -->
+  <!-- ЭКРАН 4: 10-СЕК СПРИНТ -->
   <div id="screen-speed_tap" class="screen">
     <div class="topbar">
       <button class="back-btn" onclick="goHub()">← В меню</button>
@@ -264,13 +453,19 @@
 
     document.getElementById("hub-player-name").textContent = userName;
 
-    // --- ВСТАВЬТЕ СЮДА СВОИ ДАННЫЕ ИЗ SUPABASE ---
+    // --- НАСТРОЙКИ SUPABASE И TELEGRAM BOT ---
     const SUPABASE_URL = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpxdmF1ZWNtdHJlcnljZWFraWdlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyODkwNDQsImV4cCI6MjExMTg2NTA0NH0.ckEuwt7yJzimpclwsn4hAItNl5jDeDGhHIohmCDrWok";
     const SUPABASE_ANON_KEY = "https://jqvauecmtreryceakige.supabase.co";
-    // -------------------------------------------
+    const BOT_USERNAME = "Profitness_bot";
+    const APP_SHORT_NAME = "quarry.game";
+    // ----------------------------------------
 
     const tgUser = tg?.initDataUnsafe?.user;
-    const playerId = tgUser?.id ? String(tgUser.id) : "local_guest";
+    const playerId = tgUser?.id ? String(tgUser.id) : "guest_" + (localStorage.getItem("guest_uid") || (() => {
+      const id = Math.random().toString(36).slice(2, 8);
+      localStorage.setItem("guest_uid", id);
+      return id;
+    })());
 
     function triggerHaptic(type, style) {
       if (!tg?.HapticFeedback) return;
@@ -278,8 +473,9 @@
       if (type === "notification") tg.HapticFeedback.notificationOccurred(style);
     }
 
-    // --- РАБОТА С РЕКОРДАМИ ДЛЯ ВСЕХ ИГР ---
+    // --- РЕКОРДЫ ---
     const scores = {
+      bulls_cows: Number(localStorage.getItem("best_bulls_cows") || 0),
       orbit_lock: Number(localStorage.getItem("best_orbit_lock") || 0),
       speed_tap: Number(localStorage.getItem("best_speed_tap") || 0)
     };
@@ -352,8 +548,9 @@
 
     loadAllCloudScores();
 
-    // --- НАВИГАЦИЯ МЕЖДУ ЭКРАНАМИ ---
+    // --- НАВИГАЦИЯ ---
     let activeScreen = "hub";
+    let pvpPollTimer = null;
 
     function openGame(gameId) {
       document.querySelectorAll(".screen").forEach(el => el.classList.remove("active"));
@@ -366,11 +563,14 @@
         orbitState = "START";
       } else if (gameId === "speed_tap") {
         resetTapGame();
+      } else if (gameId === "bulls_cows") {
+        initBullsCowsScreen();
       }
     }
 
     function goHub() {
       clearInterval(tapInterval);
+      clearInterval(pvpPollTimer);
       document.querySelectorAll(".screen").forEach(el => el.classList.remove("active"));
       document.getElementById("screen-hub").classList.add("active");
       activeScreen = "hub";
@@ -378,7 +578,371 @@
     }
 
     // ==========================================
-    // ИГРА 1: ORBIT LOCK
+    // ИГРА 1: БЫКИ И КОРОВЫ (БОТ + ДРУГ ПО ССЫЛКЕ)
+    // ==========================================
+    let bcMode = "bot"; // "bot" или "pvp"
+    let bcDigits = [];
+    let bcBotSecret = "";
+    let bcBotHistory = [];
+    let bcBotFinished = false;
+
+    let bcMatch = null;
+    let bcPhase = "guess"; // "guess" или "set_secret"
+    let bcStatusText = "";
+    let bcSubText = "";
+
+    function generateRandomSecret() {
+      const pool = ["0","1","2","3","4","5","6","7","8","9"];
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+      return pool.slice(0, 4).join("");
+    }
+
+    function calcBullsAndCows(secret, guess) {
+      let bulls = 0;
+      let cows = 0;
+      for (let i = 0; i < 4; i++) {
+        if (guess[i] === secret[i]) {
+          bulls++;
+        } else if (secret.includes(guess[i])) {
+          cows++;
+        }
+      }
+      return { bulls, cows };
+    }
+
+    function renderBcKeypad() {
+      const kp = document.getElementById("bc-keypad");
+      kp.innerHTML = "";
+      for (let d = 0; d <= 9; d++) {
+        const strD = String(d);
+        const btn = document.createElement("button");
+        btn.className = "bc-key";
+        btn.textContent = strD;
+        btn.disabled = bcDigits.includes(strD) || bcDigits.length >= 4;
+        btn.onclick = () => {
+          if (bcDigits.length < 4 && !bcDigits.includes(strD)) {
+            bcDigits.push(strD);
+            triggerHaptic("impact", "light");
+            renderBcUI();
+          }
+        };
+        kp.appendChild(btn);
+      }
+    }
+
+    function renderBcUI() {
+      const slots = document.querySelectorAll("#bc-slots .bc-slot");
+      slots.forEach((slot, idx) => {
+        slot.textContent = bcDigits[idx] || "";
+      });
+
+      document.getElementById("mode-bot-btn").classList.toggle("active", bcMode === "bot");
+      document.getElementById("mode-pvp-btn").classList.toggle("active", bcMode === "pvp");
+      document.getElementById("bc-status").textContent = bcStatusText;
+      document.getElementById("bc-subinfo").textContent = bcSubText;
+
+      const inviteBtn = document.getElementById("bc-invite-btn");
+      inviteBtn.style.display = (bcMode === "pvp" && bcMatch?.match_code) ? "block" : "none";
+
+      renderBcKeypad();
+
+      const histEl = document.getElementById("bc-history");
+      histEl.innerHTML = "";
+      const list = bcMode === "bot" ? bcBotHistory : (bcMatch?.history || []);
+      for (let i = list.length - 1; i >= 0; i--) {
+        const item = list[i];
+        const row = document.createElement("div");
+        row.className = "bc-row";
+        const who = bcMode === "pvp" ? `<span style="opacity:0.7;">${item.byName}:</span> ` : "";
+        row.innerHTML = `
+          <div>${who}<span class="bc-guess-code">${item.guess}</span></div>
+          <div>🐂 <b>${item.bulls}</b> &nbsp; 🐄 <b>${item.cows}</b></div>
+        `;
+        histEl.appendChild(row);
+      }
+    }
+
+    function bcBackspace() {
+      if (bcDigits.length > 0) {
+        bcDigits.pop();
+        triggerHaptic("impact", "light");
+        renderBcUI();
+      }
+    }
+
+    function startBotGame() {
+      bcBotSecret = generateRandomSecret();
+      bcBotHistory = [];
+      bcBotFinished = false;
+      bcDigits = [];
+      bcPhase = "guess";
+      bcStatusText = "Бот загадал 4 разные цифры. Угадай!";
+      bcSubText = "Бык — цифра на своём месте, корова — в числе, но на другом.";
+      renderBcUI();
+    }
+
+    async function fetchMatch(code) {
+      if (!SUPABASE_URL.startsWith("http")) return null;
+      const res = await fetch(
+        `${SUPABASE_URL}/rest/v1/bc_matches?match_code=eq.${encodeURIComponent(code)}&select=*`,
+        {
+          headers: {
+            apikey: SUPABASE_ANON_KEY,
+            Authorization: `Bearer ${SUPABASE_ANON_KEY}`
+          }
+        }
+      );
+      const rows = await res.json();
+      return Array.isArray(rows) && rows.length > 0 ? rows[0] : null;
+    }
+
+    async function upsertMatch(matchObj) {
+      if (!SUPABASE_URL.startsWith("http")) return;
+      matchObj.updated_at = new Date().toISOString();
+      await fetch(`${SUPABASE_URL}/rest/v1/bc_matches?on_conflict=match_code`, {
+        method: "POST",
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+          "Content-Type": "application/json",
+          Prefer: "resolution=merge-duplicates"
+        },
+        body: JSON.stringify(matchObj)
+      });
+    }
+
+    function syncPvpState(match) {
+      bcMatch = match;
+      if (!match) return;
+
+      if (match.status === "finished") {
+        bcPhase = "done";
+        const iWon = match.winner_tg_id === playerId;
+        bcStatusText = iWon ? "🏆 Вы победили в дуэли!" : "Победил соперник";
+        bcSubText = `Ваше число: ${match.creator_tg_id === playerId ? match.creator_secret : match.opponent_secret}`;
+        renderBcUI();
+        return;
+      }
+
+      const isCreator = match.creator_tg_id === playerId;
+      if (!isCreator && !match.opponent_tg_id) {
+        match.opponent_tg_id = playerId;
+        match.opponent_name = userName;
+        upsertMatch(match);
+      }
+
+      const mySecret = isCreator ? match.creator_secret : match.opponent_secret;
+      if (!mySecret) {
+        bcPhase = "set_secret";
+        bcStatusText = "Загадайте своё 4-значное число для друга";
+        bcSubText = "Соперник будет пытаться угадать именно его.";
+        renderBcUI();
+        return;
+      }
+
+      if (match.status === "waiting" || !match.opponent_secret) {
+        bcPhase = "wait_secret";
+        bcStatusText = "Ждём, когда второй игрок загадает число";
+        bcSubText = `Код матча: ${match.match_code}. Нажмите «Пригласить друга».`;
+        renderBcUI();
+        return;
+      }
+
+      bcPhase = "guess";
+      const isMyTurn = match.turn_tg_id === playerId;
+      bcStatusText = isMyTurn ? "Ваш ход! Введите 4 цифры" : "Ход соперника — ждём...";
+      bcSubText = `Соперник: ${isCreator ? (match.opponent_name || "Игрок 2") : match.creator_name}`;
+      renderBcUI();
+    }
+
+    async function createPvpMatchWithSecret(secretValue) {
+      const code = Math.random().toString(36).slice(2, 8);
+      const newMatch = {
+        match_code: code,
+        creator_tg_id: playerId,
+        creator_name: userName,
+        creator_secret: secretValue,
+        opponent_tg_id: null,
+        opponent_name: null,
+        opponent_secret: null,
+        turn_tg_id: playerId,
+        status: "waiting",
+        winner_tg_id: null,
+        history: []
+      };
+      await upsertMatch(newMatch);
+      syncPvpState(newMatch);
+      startPvpPolling();
+    }
+
+    async function joinExistingMatch(code) {
+      bcMode = "pvp";
+      bcDigits = [];
+      const existing = await fetchMatch(code);
+      if (!existing) {
+        bcStatusText = "Матч не найден — создайте новый";
+        bcSubText = "";
+        renderBcUI();
+        return;
+      }
+      syncPvpState(existing);
+      startPvpPolling();
+    }
+
+    function startPvpPolling() {
+      clearInterval(pvpPollTimer);
+      pvpPollTimer = setInterval(async () => {
+        if (activeScreen !== "bulls_cows" || bcMode !== "pvp" || !bcMatch?.match_code) return;
+        const fresh = await fetchMatch(bcMatch.match_code);
+        if (fresh) {
+          const prevStr = JSON.stringify(bcMatch);
+          const nextStr = JSON.stringify(fresh);
+          if (prevStr !== nextStr) {
+            syncPvpState(fresh);
+          }
+        }
+      }, 3000);
+    }
+
+    async function bcSubmit() {
+      if (bcDigits.length !== 4) return;
+      const code = bcDigits.join("");
+      bcDigits = [];
+
+      if (bcMode === "bot") {
+        if (bcBotFinished) {
+          startBotGame();
+          return;
+        }
+        const { bulls, cows } = calcBullsAndCows(bcBotSecret, code);
+        bcBotHistory.push({ guess: code, bulls, cows, byName: userName });
+
+        if (bulls === 4) {
+          bcBotFinished = true;
+          const pts = Math.max(10, 105 - bcBotHistory.length * 5);
+          bcStatusText = `🎉 Угадали за ${bcBotHistory.length} ход(ов)! +${pts} к рейтингу`;
+          bcSubText = "Нажмите «Подтвердить» или «Новая игра» для реванша.";
+          updateBestScore("bulls_cows", pts);
+          triggerHaptic("notification", "success");
+        } else {
+          bcStatusText = `Результат: ${bulls} бык(а), ${cows} коров(ы)`;
+          triggerHaptic("impact", "medium");
+        }
+        renderBcUI();
+        return;
+      }
+
+      // Режим против друга (PvP)
+      if (!bcMatch) {
+        await createPvpMatchWithSecret(code);
+        triggerHaptic("notification", "success");
+        return;
+      }
+
+      const isCreator = bcMatch.creator_tg_id === playerId;
+      if (bcPhase === "set_secret") {
+        if (isCreator) bcMatch.creator_secret = code;
+        else bcMatch.opponent_secret = code;
+
+        if (bcMatch.creator_secret && bcMatch.opponent_secret) {
+          bcMatch.status = "active";
+          bcMatch.turn_tg_id = bcMatch.creator_tg_id;
+        }
+        await upsertMatch(bcMatch);
+        syncPvpState(bcMatch);
+        triggerHaptic("notification", "success");
+        return;
+      }
+
+      if (bcPhase === "guess" && bcMatch.turn_tg_id === playerId) {
+        const targetSecret = isCreator ? bcMatch.opponent_secret : bcMatch.creator_secret;
+        const { bulls, cows } = calcBullsAndCows(targetSecret, code);
+        bcMatch.history.push({
+          guess: code,
+          bulls,
+          cows,
+          byName: userName
+        });
+
+        if (bulls === 4) {
+          bcMatch.status = "finished";
+          bcMatch.winner_tg_id = playerId;
+          const winPts = Math.max(20, 120 - bcMatch.history.length * 4);
+          updateBestScore("bulls_cows", winPts);
+          triggerHaptic("notification", "success");
+        } else {
+          const nextTurn = isCreator ? bcMatch.opponent_tg_id : bcMatch.creator_tg_id;
+          bcMatch.turn_tg_id = nextTurn;
+          triggerHaptic("impact", "medium");
+        }
+
+        await upsertMatch(bcMatch);
+        syncPvpState(bcMatch);
+      }
+    }
+
+    function bcInviteFriend() {
+      if (!bcMatch?.match_code) return;
+      const startParam = `bc_${bcMatch.match_code}`;
+      const appLink = `https://t.me/${BOT_USERNAME}/${APP_SHORT_NAME}?startapp=${encodeURIComponent(startParam)}`;
+      const inviteText = `Го сыграем в «Быки и коровы»! Заходи по ссылке:`;
+      const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(appLink)}&text=${encodeURIComponent(inviteText)}`;
+
+      if (tg?.openTelegramLink) {
+        tg.openTelegramLink(shareUrl);
+      } else {
+        prompt("Скопируйте ссылку и отправьте другу:", appLink);
+      }
+    }
+
+    function setBcMode(mode) {
+      bcMode = mode;
+      bcDigits = [];
+      clearInterval(pvpPollTimer);
+      if (mode === "bot") {
+        startBotGame();
+      } else {
+        bcMatch = null;
+        bcPhase = "set_secret";
+        bcStatusText = "Загадайте своё 4-значное число для создания матча";
+        bcSubText = "После подтверждения появится кнопка приглашения друга.";
+        renderBcUI();
+      }
+    }
+
+    function bcNewMatch() {
+      bcDigits = [];
+      if (bcMode === "bot") {
+        startBotGame();
+      } else {
+        setBcMode("pvp");
+      }
+    }
+
+    function initBullsCowsScreen() {
+      if (bcMode === "bot") {
+        startBotGame();
+      } else if (bcMatch?.match_code) {
+        syncPvpState(bcMatch);
+        startPvpPolling();
+      } else {
+        setBcMode("pvp");
+      }
+    }
+
+    // Проверка стартового параметра при открытии Mini App по приглашению друга
+    const startParam = tg?.initDataUnsafe?.start_param || new URLSearchParams(window.location.search).get("tgWebAppStartParam");
+    if (startParam && startParam.startsWith("bc_")) {
+      const invitedCode = startParam.replace(/^bc_/, "");
+      openGame("bulls_cows");
+      joinExistingMatch(invitedCode);
+    }
+
+    // ==========================================
+    // ИГРА 2: ORBIT LOCK
     // ==========================================
     const orbitCanvas = document.getElementById("orbitCanvas");
     const orbitCtx = orbitCanvas.getContext("2d");
@@ -529,14 +1093,14 @@
     requestAnimationFrame(loop);
 
     // ==========================================
-    // ИГРА 2: 10-СЕКУНДНЫЙ СПРИНТ
+    // ИГРА 3: 10-СЕКУНДНЫЙ СПРИНТ
     // ==========================================
     const tapBtn = document.getElementById("tap-btn");
     const tapCountEl = document.getElementById("tap-count");
     const tapTimerEl = document.getElementById("tap-timer");
     const tapLabelEl = document.getElementById("tap-label");
 
-    let tapState = "READY"; // READY, RUNNING, DONE
+    let tapState = "READY";
     let tapCount = 0;
     let tapTimeLeft = 10.0;
     let tapInterval = null;
