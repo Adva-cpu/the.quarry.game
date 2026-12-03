@@ -229,18 +229,19 @@
   </script>
 
   <<!-- ПОДКЛЮЧАЕМ ИГРЫ (каждая в своём отдельном файле!) -->
-  <script src="games/speed-tap.js"></script>
+<script src="games/speed-tap.js"></script>
   <script src="games/orbit-lock.js"></script>
   <script src="games/bulls-cows.js"></script>
+  <script src="games/sea-battle.js"></script>
 
   <script>
-    // Загружаем облачные рекорды после регистрации всех игр
     GameHub.loadCloudScores();
 
-    // Обработка приглашений по ссылке (?startapp=bc_...)
     const startParam = tg?.initDataUnsafe?.start_param || new URLSearchParams(window.location.search).get("tgWebAppStartParam");
     if (startParam && startParam.startsWith("bc_") && GameHub.games["bulls_cows"]) {
       GameHub.open("bulls_cows", startParam.replace(/^bc_/, ""));
+    } else if (startParam && startParam.startsWith("sb_") && GameHub.games["sea_battle"]) {
+      GameHub.open("sea_battle", startParam.replace(/^sb_/, ""));
     }
   </script>
 </body>
