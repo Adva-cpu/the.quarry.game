@@ -233,6 +233,7 @@
   <script src="games/orbit-lock.js"></script>
   <script src="games/bulls-cows.js"></script>
   <script src="games/sea-battle.js"></script>
+  <script src="games/dots-boxes.js"></script>
 
   <script>
     GameHub.loadCloudScores();
@@ -242,6 +243,8 @@
       GameHub.open("bulls_cows", startParam.replace(/^bc_/, ""));
     } else if (startParam && startParam.startsWith("sb_") && GameHub.games["sea_battle"]) {
       GameHub.open("sea_battle", startParam.replace(/^sb_/, ""));
+    } else if (startParam && startParam.startsWith("db_") && GameHub.games["dots_boxes"]) {
+      GameHub.open("dots_boxes", startParam.replace(/^db_/, ""));
     }
   </script>
 </body>
