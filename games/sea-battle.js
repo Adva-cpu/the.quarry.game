@@ -10,6 +10,7 @@ GameHub.register({
     const SIZE = 10;
     const COLS = ["А", "Б", "В", "Г", "Д", "Е", "Ж", "З", "И", "К"];
     const FLEET_CONFIG = [4, 3, 3, 2, 2, 2, 1, 1, 1, 1];
+    const STORAGE_KEY = "sb_saved_fleet_v1";
 
     container.innerHTML = `
       <style>
@@ -88,11 +89,10 @@ GameHub.register({
 
     const createGrid = () => Array.from({ length: SIZE }, () => Array(SIZE).fill(0));
 
-    // Каждый корабль: { id, len, cells: [[r,c], ...], horiz: boolean }
     let placedShips = [];
     let selectedShipIdx = 0;
     let isHoriz = true;
-    let hoverCell = null; // [r, c]
+    let hoverCell = null;
 
     const buildBoardFromShips = (shipsList) => {
       const b = createGrid();
@@ -104,8 +104,61 @@ GameHub.register({
       return b;
     };
 
+    const saveFleetToStorage = (shipsList) => {
+      try {
+        if (shipsList.length === FLEET_CONFIG.length) {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(shipsList));
+        }
+      } catch (err) {
+        console.error("Не удалось сохранить расстановку:", err);
+      }
+    };
+
+    const clearSavedFleetStorage = () => {
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch (err) {
+        console.error("Не удалось очистить сохранённую расстановку:", err);
+      }
+    };
+
+    const loadSavedFleetFromStorage = () => {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed) || parsed.length !== FLEET_CONFIG.length) return null;
+
+        const testBoard = createGrid();
+        const normalized = [];
+
+        for (let i = 0; i < FLEET_CONFIG.length; i++) {
+          const expectedLen = FLEET_CONFIG[i];
+          const item = parsed.find((s) => s && s.id === i) || parsed[i];
+          if (!item || !Array.isArray(item.cells) || item.cells.length !== expectedLen) return null;
+
+          const cells = item.cells.map(([r, c]) => [Number(r), Number(c)]);
+          if (!canPlaceCells(cells, testBoard)) return null;
+
+          for (const [r, c] of cells) testBoard[r][c] = 1;
+          normalized.push({
+            id: i,
+            len: expectedLen,
+            cells,
+            horiz: Boolean(item.horiz)
+          });
+        }
+
+        return normalized;
+      } catch (err) {
+        console.error("Ошибка чтения расстановки:", err);
+        return null;
+      }
+    };
+
     const canPlaceCells = (cells, board, ignoreShipId = null) => {
       for (const [r, c] of cells) {
+        if (!Number.isInteger(r) || !Number.isInteger(c)) return false;
         if (r < 0 || r >= SIZE || c < 0 || c >= SIZE) return false;
       }
       const allowedSet = new Set();
@@ -158,6 +211,16 @@ GameHub.register({
         }
       });
       return ships;
+    };
+
+    const getInitialPlayerFleet = () => {
+      const saved = loadSavedFleetFromStorage();
+      if (saved) {
+        return { ships: saved, fromSaved: true };
+      }
+      const generated = generateRandomShipsList();
+      saveFleetToStorage(generated);
+      return { ships: generated, fromSaved: false };
     };
 
     const getShipsFromBoard = (board) => {
@@ -274,7 +337,6 @@ GameHub.register({
         chip.textContent = `${"■".repeat(len)} (${len})`;
         chip.onclick = () => {
           if (isPlaced) {
-            // Снимаем поставленный корабль и выбираем его для перестановки
             placedShips = placedShips.filter((s) => s.id !== idx);
             selectedShipIdx = idx;
             syncMyBoardFromPlaced();
@@ -297,7 +359,6 @@ GameHub.register({
         sh.cells.some(([sr, sc]) => sr === r && sc === c)
       );
 
-      // Если тапнули по уже стоящему кораблю — пробуем повернуть его вокруг первой клетки
       if (clickedExisting) {
         if (clickedExisting.len === 1) {
           placedShips = placedShips.filter((s) => s.id !== clickedExisting.id);
@@ -314,9 +375,9 @@ GameHub.register({
           clickedExisting.horiz = nextHoriz;
           clickedExisting.cells = rotatedCells;
           syncMyBoardFromPlaced();
+          saveFleetToStorage(placedShips);
           hub.haptic("impact", "medium");
         } else {
-          // Если повернуть нельзя — снимаем корабль, чтобы поставить в другом месте
           placedShips = placedShips.filter((s) => s.id !== clickedExisting.id);
           selectedShipIdx = clickedExisting.id;
           syncMyBoardFromPlaced();
@@ -326,7 +387,6 @@ GameHub.register({
         return;
       }
 
-      // Иначе ставим выбранный корабль
       const placedIds = new Set(placedShips.map((s) => s.id));
       if (placedIds.has(selectedShipIdx)) {
         selectedShipIdx = findNextUnplacedIdx();
@@ -344,11 +404,12 @@ GameHub.register({
 
       placedShips.push({ id: selectedShipIdx, len, cells, horiz: isHoriz });
       syncMyBoardFromPlaced();
+      saveFleetToStorage(placedShips);
       selectedShipIdx = findNextUnplacedIdx();
       hub.haptic("impact", "medium");
 
       if (placedShips.length === FLEET_CONFIG.length) {
-        statusText = "Все 10 кораблей на месте! Нажмите «В бой!»";
+        statusText = "Все 10 кораблей расставлены и сохранены! Нажмите «В бой!»";
       } else {
         statusText = `Поставлено ${placedShips.length} из ${FLEET_CONFIG.length}. Выберите клетку для следующего корабля`;
       }
@@ -596,7 +657,7 @@ GameHub.register({
 
       if (!isCreator && !m.opponent_board) {
         phase = "SETUP";
-        statusText = `Матч с ${m.creator_name}: расставьте флот (или нажмите Авторасстановка) и жмите «В бой!»`;
+        statusText = `Матч с ${m.creator_name}: загружена ваша расстановка (можно поменять) и жмите «В бой!»`;
         renderAll();
         return;
       }
@@ -685,13 +746,16 @@ GameHub.register({
       match = null;
       phase = "SETUP";
       missesCount = 0;
-      placedShips = generateRandomShipsList();
+      const fleet = getInitialPlayerFleet();
+      placedShips = fleet.ships;
       selectedShipIdx = -1;
       syncMyBoardFromPlaced();
       enemyBoard = buildBoardFromShips(generateRandomShipsList());
       myShotsOnMe = createGrid();
       myShotsOnEnemy = createGrid();
-      statusText = "Расставьте корабли вручную (или оставьте авторасстановку) и жмите «В бой!»";
+      statusText = fleet.fromSaved
+        ? "Загружена ваша сохранённая расстановка! Жмите «В бой!» или поправьте флот"
+        : "Расставьте корабли вручную (или оставьте авторасстановку) и жмите «В бой!»";
       renderAll();
     };
 
@@ -702,13 +766,16 @@ GameHub.register({
       match = null;
       phase = "SETUP";
       missesCount = 0;
-      placedShips = generateRandomShipsList();
+      const fleet = getInitialPlayerFleet();
+      placedShips = fleet.ships;
       selectedShipIdx = -1;
       syncMyBoardFromPlaced();
       enemyBoard = createGrid();
       myShotsOnMe = createGrid();
       myShotsOnEnemy = createGrid();
-      statusText = "Подготовьте флот и нажмите «В бой!», чтобы создать матч для друга";
+      statusText = fleet.fromSaved
+        ? "Загружена ваша расстановка! Жмите «В бой!», чтобы создать матч для друга"
+        : "Подготовьте флот и нажмите «В бой!», чтобы создать матч для друга";
       renderAll();
     };
 
@@ -726,8 +793,9 @@ GameHub.register({
       if (phase !== "SETUP") return;
       placedShips = [];
       selectedShipIdx = 0;
+      clearSavedFleetStorage();
       syncMyBoardFromPlaced();
-      statusText = "Поле очищено: выберите корабль и тапните по своему полю";
+      statusText = "Поле и сохранённая расстановка очищены: выберите корабль и тапните по полю";
       hub.haptic("impact", "light");
       renderAll();
     };
@@ -737,13 +805,16 @@ GameHub.register({
       placedShips = generateRandomShipsList();
       selectedShipIdx = -1;
       syncMyBoardFromPlaced();
-      statusText = "Флот расставлен случайно! Можно поправить вручную или нажать «В бой!»";
+      saveFleetToStorage(placedShips);
+      statusText = "Новая расстановка сохранена! Можно поправить вручную или нажать «В бой!»";
       hub.haptic("impact", "light");
       renderAll();
     };
 
     container.querySelector("#sb-start").onclick = async () => {
       if (phase !== "SETUP" || placedShips.length !== FLEET_CONFIG.length) return;
+      saveFleetToStorage(placedShips);
+
       if (mode === "bot") {
         phase = "PLAYER_TURN";
         statusText = "Ваш ход — выберите клетку на поле противника";
@@ -800,7 +871,8 @@ GameHub.register({
 
     if (invitedMatchCode) {
       mode = "pvp";
-      placedShips = generateRandomShipsList();
+      const fleet = getInitialPlayerFleet();
+      placedShips = fleet.ships;
       selectedShipIdx = -1;
       syncMyBoardFromPlaced();
       myShotsOnMe = createGrid();
