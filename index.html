@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Orbit Lock — Mini App Prototype</title>
+  <!-- Подключаем официальный скрипт Telegram WebApp -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      /* Используем переменные темы Telegram с фоллбэком на темную тему */
+      background-color: var(--tg-theme-bg-color, #121212);
+      color: var(--tg-theme-text-color, #ffffff);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .header {
+      width: 100%;
+      padding: 16px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    .badge {
+      background: var(--tg-theme-secondary-bg-color, #222222);
+      padding: 6px 12px;
+      border-radius: 12px;
+    }
+
+    #game-container {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-grow: 1;
+      width: 100%;
+    }
+
+    canvas {
+      display: block;
+    }
+
+    .footer {
+      width: 100%;
+      padding: 20px;
+      text-align: center;
+      font-size: 14px;
+      color: var(--tg-theme-hint-color, #888888);
+    }
+
+    #share-btn {
+      display: none;
+      width: 100%;
+      max-width: 320px;
+      padding: 14px;
+      margin: 0 auto 10px;
+      border: none;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      background-color: var(--tg-theme-button-color, #2ea6ff);
+      color: var(--tg-theme-button-text-color, #ffffff);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div class="badge" id="player-name">Игрок</div>
+    <div class="badge">Рекорд: <span id="best-score">0</span></div>
+  </div>
+
+  <div id="game-container">
+    <canvas id="gameCanvas"></canvas>
+  </div>
+
+  <div class="footer">
+    <button id="share-btn">Бросить вызов другу</button>
+    <div id="hint-text">Тапни в любой точке экрана, когда шар в зеленой зоне</div>
+  </div>
+
+  <script>
+    // 1. Инициализация Telegram WebApp
+    const tg = window.Telegram?.WebApp;
+    let userName = "Гость";
+
+    if (tg) {
+      tg.ready();
+      tg.expand(); // Разворачиваем на весь экран
+      if (tg.initDataUnsafe?.user?.first_name) {
+        userName = tg.initDataUnsafe.user.first_name;
+      }
+    }
+
+    document.getElementById("player-name").textContent = userName;
+
+    // Обертка для безопасного вызова виброотклика (работает только на мобильных устройствах в TG)
+    function triggerHaptic(type, style) {
+      if (!tg?.HapticFeedback) return;
+      if (type === "impact") tg.HapticFeedback.impactOccurred(style); // light, medium, heavy, rigid, soft
+      if (type === "notification") tg.HapticFeedback.notificationOccurred(style); // error, success, warning
+    }
+
+    // 2. Настройка Canvas с учетом Retina-экранов
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    const container = document.getElementById("game-container");
+    const shareBtn = document.getElementById("share-btn");
+    const bestScoreEl = document.getElementById("best-score");
+
+    let width, height, centerX, centerY, radius;
+
+    function resizeCanvas() {
+      const dpr = window.devicePixelRatio || 1;
+      width = container.clientWidth;
+      height = container.clientHeight;
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      canvas.style.width = width + "px";
+      canvas.style.height = height + "px";
+      ctx.scale(dpr, dpr);
+
+      centerX = width / 2;
+      centerY = height / 2;
+      radius = Math.min(width, height) * 0.34;
+    }
+
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+
+    // 3. Игровые переменные
+    let state = "START"; // START, PLAYING, GAMEOVER
+    let score = 0;
+    let bestScore = Number(localStorage.getItem("orbit_best") || 0);
+    bestScoreEl.textContent = bestScore;
+
+    let ballAngle = 0;
+    let speed = 2.4; // радиан в секунду
+    let direction = 1; // 1 или -1
+
+    let targetStart = 0;
+    let targetSize = 0.75; // ширина целевой дуги в радианах
+    let pulseScale = 1; // анимация пульсации при попадании
+    let lastTime = performance.now();
+
+    // Генерация новой целевой зоны подальше от текущего положения шара
+    function spawnTarget() {
+      const minGap = 1.2;
+      const randomOffset = minGap + Math.random() * (Math.PI * 2 - minGap * 2);
+      targetStart = (ballAngle + randomOffset) % (Math.PI * 2);
+      // Постепенно сужаем зону, но оставляем минимальный порог 0.25 рад
+      targetSize = Math.max(0.25, 0.75 - score * 0.022);
+    }
+
+    // Нормализация угла в диапазон [0, 2*PI)
+    function normalizeAngle(angle) {
+      return ((angle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+    }
+
+    // Проверка попадания шара в дугу
+    function isBallInTarget() {
+      const a = normalizeAngle(ballAngle);
+      const start = normalizeAngle(targetStart);
+      const end = normalizeAngle(start + targetSize);
+
+      // Небольшой допуск (0.06 рад) для комфорта игрока
+      const tolerance = 0.06;
+      const startTol = normalizeAngle(start - tolerance);
+      const endTol = normalizeAngle(end + tolerance);
+
+      if (startTol < endTol) {
+        return a >= startTol && a <= endTol;
+      } else {
+        return a >= startTol || a <= endTol;
+      }
+    }
+
+    function startGame() {
+      score = 0;
+      speed = 2.4;
+      direction = 1;
+      ballAngle = -Math.PI / 2;
+      spawnTarget();
+      state = "PLAYING";
+      shareBtn.style.display = "none";
+      triggerHaptic("impact", "light");
+    }
+
+    function handleTap(e) {
+      if (e.target === shareBtn) return;
+      e.preventDefault();
+
+      if (state === "START" || state === "GAMEOVER") {
+        startGame();
+        return;
+      }
+
+      if (state === "PLAYING") {
+        if (isBallInTarget()) {
+          // Успешное попадание
+          score++;
+          pulseScale = 1.12;
+          direction *= -1; // Меняем направление вращения
+          speed = Math.min(5.5, 2.4 + score * 0.14); // Ускоряем
+          spawnTarget();
+
+          if (score > bestScore) {
+            bestScore = score;
+            localStorage.setItem("orbit_best", bestScore);
+            bestScoreEl.textContent = bestScore;
+          }
+
+          triggerHaptic("impact", "medium");
+        } else {
+          // Промах
+          state = "GAMEOVER";
+          shareBtn.style.display = "block";
+          triggerHaptic("notification", "error");
+        }
+      }
+    }
+
+    // Поддержка тачей и кликов мышью
+    container.addEventListener("pointerdown", handleTap);
+
+    // Кнопка отправки результата в чат Telegram
+    shareBtn.addEventListener("click", () => {
+      const shareText = `Я набрал ${score} очков в Orbit Lock! Сможешь побить мой рекорд?`;
+      if (tg) {
+        // Открывает окно выбора чата в Telegram для пересылки сообщения
+        const url = `https://t.me/share/url?url=${encodeURIComponent("https://t.me")}&text=${encodeURIComponent(shareText)}`;
+        tg.openTelegramLink(url);
+      } else {
+        alert(shareText);
+      }
+    });
+
+    // 4. Главный игровой цикл
+    function update(dt) {
+      if (state === "PLAYING") {
+        ballAngle += speed * direction * dt;
+      }
+      if (pulseScale > 1) {
+        pulseScale = Math.max(1, pulseScale - dt * 1.5);
+      }
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, width, height);
+
+      const currentRadius = radius * pulseScale;
+
+      // Фоновое кольцо трека
+      ctx.beginPath();
+      ctx.arc(centerX, centerY, currentRadius, 0, Math.PI * 2);
+      ctx.strokeStyle = "rgba(150, 150, 150, 0.2)";
+      ctx.lineWidth = 18;
+      ctx.stroke();
+
+      // Целевая зеленая зона
+      if (state === "PLAYING" || state === "GAMEOVER") {
+        ctx.beginPath();
+        ctx.arc(centerX, centerY, currentRadius, targetStart, targetStart + targetSize);
+        ctx.strokeStyle = state === "GAMEOVER" ? "#ff4d4d" : "#2ecc71";
+        ctx.lineWidth = 18;
+        ctx.lineCap = "round";
+        ctx.stroke();
+      }
+
+      // Бегущий шар
+      const ballX = centerX + Math.cos(ballAngle) * currentRadius;
+      const ballY = centerY + Math.sin(ballAngle) * currentRadius;
+
+      ctx.beginPath();
+      ctx.arc(ballX, ballY, 12, 0, Math.PI * 2);
+      ctx.fillStyle = "#ffffff";
+      ctx.shadowColor = "rgba(0, 0, 0, 0.35)";
+      ctx.shadowBlur = 8;
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      // Текст в центре круга
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      const textColor = getComputedStyle(document.body).color || "#ffffff";
+
+      if (state === "START") {
+        ctx.fillStyle = textColor;
+        ctx.font = "bold 24px sans-serif";
+        ctx.fillText("ТАПНИ", centerX, centerY - 12);
+        ctx.font = "16px sans-serif";
+        ctx.fillStyle = "#888888";
+        ctx.fillText("чтобы начать", centerX, centerY + 16);
+      } else if (state === "PLAYING") {
+        ctx.fillStyle = textColor;
+        ctx.font = "bold 56px sans-serif";
+        ctx.fillText(score, centerX, centerY);
+      } else if (state === "GAMEOVER") {
+        ctx.fillStyle = "#ff4d4d";
+        ctx.font = "bold 22px sans-serif";
+        ctx.fillText("ПРОМАХ!", centerX, centerY - 32);
+
+        ctx.fillStyle = textColor;
+        ctx.font = "bold 48px sans-serif";
+        ctx.fillText(score, centerX, centerY + 14);
+
+        ctx.fillStyle = "#888888";
+        ctx.font = "14px sans-serif";
+        ctx.fillText("Тапни для рестарта", centerX, centerY + 52);
+      }
+    }
+
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      update(dt);
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
