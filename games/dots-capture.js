@@ -2,7 +2,7 @@ GameHub.register({
   id: "dots_capture",
   icon: "🔵",
   title: "Точки",
-  desc: "Окружай точки противника на пересечениях сетки 10×10",
+  desc: "Окружай точки противника по прямой и диагонали на сетке 10×10",
   botTimer: null,
   pollTimer: null,
 
@@ -22,14 +22,16 @@ GameHub.register({
         .dc-board-box { background:rgba(255,255,255,0.04); border-radius:16px; padding:14px; display:flex; justify-content:center; align-items:center; }
         .dc-grid { position:relative; width:300px; height:300px; touch-action:none; }
         .dc-cell-line { position:absolute; border:1px solid rgba(160, 160, 160, 0.14); pointer-events:none; }
+        .dc-svg { position:absolute; inset:0; width:300px; height:300px; pointer-events:none; z-index:2; }
         .dc-zone { position:absolute; border-radius:50%; transform:translate(-50%, -50%); pointer-events:none; z-index:1; }
-        .dc-zone.p1 { background:rgba(46, 166, 255, 0.24); border:1.5px solid rgba(46, 166, 255, 0.65); }
-        .dc-zone.p2 { background:rgba(231, 76, 60, 0.24); border:1.5px solid rgba(231, 76, 60, 0.65); }
+        .dc-zone.p1 { background:rgba(46, 166, 255, 0.22); }
+        .dc-zone.p2 { background:rgba(231, 76, 60, 0.22); }
         .dc-node { position:absolute; width:26px; height:26px; transform:translate(-50%, -50%); display:flex; align-items:center; justify-content:center; cursor:pointer; z-index:3; }
-        .dc-dot { width:10px; height:10px; border-radius:50%; transition:transform 0.12s ease; }
+        .dc-dot { border-radius:50%; transition:transform 0.12s ease; }
         .dc-dot.empty { width:6px; height:6px; background:rgba(170, 170, 170, 0.35); }
         .dc-dot.p1 { width:12px; height:12px; background:#2ea6ff; box-shadow:0 0 8px rgba(46, 166, 255, 0.65); }
         .dc-dot.p2 { width:12px; height:12px; background:#ff6b6b; box-shadow:0 0 8px rgba(255, 107, 107, 0.65); }
+        .dc-dot.captured { opacity:0.65; transform:scale(0.85); }
         .dc-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
         .dc-btn { padding:11px; border-radius:12px; border:none; font-size:14px; font-weight:700; cursor:pointer; background:var(--tg-theme-button-color, #2ea6ff); color:var(--tg-theme-button-text-color, #ffffff); }
         .dc-btn.secondary { background:var(--tg-theme-secondary-bg-color, #2a2a2a); color:var(--tg-theme-text-color, #ffffff); }
@@ -70,20 +72,30 @@ GameHub.register({
     const playerId = hub.player.id;
     const userName = hub.player.name;
 
-    // points[r][c]: 0 = пусто, "p1" = синий, "p2" = красный
-    // captured[r][c]: 0 = свободно, "p1" = захвачено синим, "p2" = захвачено красным
     const makeGrid = (fill = 0) => Array.from({ length: GRID }, () => Array(GRID).fill(fill));
 
-    let mode = "bot"; // bot | pvp
+    let mode = "bot";
     let points = makeGrid(0);
     let captured = makeGrid(0);
     let scores = { p1: 0, p2: 0 };
-    let currentTurn = "p1"; // "p1" | "p2"
+    let currentTurn = "p1";
     let finished = false;
     let statusText = "";
     let match = null;
 
     const inBounds = (r, c) => r >= 0 && r < GRID && c >= 0 && c < GRID;
+
+    // 4 ортогональных направления для заливки ("вода" не проходит сквозь диагональную стенку!)
+    const DIRS4 = [
+      [-1, 0], [1, 0], [0, -1], [0, 1]
+    ];
+
+    // 8 направлений (прямые + диагонали) для соединения точек контура на рисунке
+    const DIRS8 = [
+      [-1, -1], [-1, 0], [-1, 1],
+      [0, -1],           [0, 1],
+      [1, -1],  [1, 0],  [1, 1]
+    ];
 
     // Поиск новых окружённых областей для игрока owner ("p1" или "p2")
     const captureSurroundedForOwner = (owner) => {
@@ -91,16 +103,11 @@ GameHub.register({
       const visited = makeGrid(0);
       let newlyCaptured = 0;
 
-      // Обход по 8 направлениям (включая диагонали)
-      const dirs8 = [
-        [-1, -1], [-1, 0], [-1, 1],
-        [0, -1],           [0, 1],
-        [1, -1],  [1, 0],  [1, 1]
-      ];
-
       for (let r = 0; r < GRID; r++) {
         for (let c = 0; c < GRID; c++) {
-          if (points[r][c] === owner || captured[r][c] === owner || visited[r][c]) continue;
+          // Стеной служат активные (не захваченные врагом) точки игрока owner
+          const isOwnerWall = points[r][c] === owner && captured[r][c] !== enemy;
+          if (isOwnerWall || captured[r][c] === owner || visited[r][c]) continue;
 
           const queue = [[r, c]];
           visited[r][c] = 1;
@@ -115,11 +122,13 @@ GameHub.register({
               touchesBorder = true;
             }
 
-            for (const [dr, dc] of dirs8) {
+            // Идём строго по 4 сторонам: диагональная цепочка точек owner полностью запирает область!
+            for (const [dr, dc] of DIRS4) {
               const nr = cr + dr;
               const nc = cc + dc;
               if (!inBounds(nr, nc)) continue;
-              if (points[nr][nc] === owner) continue; // граница контура игрока owner
+              const isWall = points[nr][nc] === owner && captured[nr][nc] !== enemy;
+              if (isWall) continue;
               if (!visited[nr][nc]) {
                 visited[nr][nc] = 1;
                 queue.push([nr, nc]);
@@ -166,6 +175,77 @@ GameHub.register({
       return match.turn_tg_id === playerId && currentTurn === myRole;
     };
 
+    // Отрисовка линий, соединяющих точки контура (включая диагонали) вокруг захваченной территории
+    const buildContourLinesSvg = (step) => {
+      const svgNS = "http://www.w3.org/2000/svg";
+      const svg = document.createElementNS(svgNS, "svg");
+      svg.setAttribute("class", "dc-svg");
+      svg.setAttribute("viewBox", "0 0 300 300");
+
+      const drawnEdges = new Set();
+
+      for (const owner of ["p1", "p2"]) {
+        const enemy = owner === "p1" ? "p2" : "p1";
+        const color = owner === "p1" ? "#2ea6ff" : "#ff6b6b";
+
+        // Собираем все точки owner, которые граничат с захваченной им областью
+        const borderDots = [];
+        const borderSet = new Set();
+
+        for (let r = 0; r < GRID; r++) {
+          for (let c = 0; c < GRID; c++) {
+            if (points[r][c] !== owner || captured[r][c] === enemy) continue;
+            let touchesCaptured = false;
+            for (const [dr, dc] of DIRS4) {
+              const nr = r + dr;
+              const nc = c + dc;
+              if (inBounds(nr, nc) && captured[nr][nc] === owner) {
+                touchesCaptured = true;
+                break;
+              }
+            }
+            if (touchesCaptured) {
+              borderDots.push([r, c]);
+              borderSet.add(`${r},${c}`);
+            }
+          }
+        }
+
+        // Соединяем соседние точки контура по 8 направлениям (прямым и диагональным)
+        for (const [r, c] of borderDots) {
+          for (const [dr, dc] of DIRS8) {
+            const nr = r + dr;
+            const nc = c + dc;
+            if (!borderSet.has(`${nr},${nc}`)) continue;
+
+            // Чтобы не рисовать лишние диагонали внутри квадрата 2x2 из 4 точек, проверяем общую захваченную зону
+            if (dr !== 0 && dc !== 0) {
+              const side1Captured = captured[r + dr][c] === owner;
+              const side2Captured = captured[r][c + dc] === owner;
+              if (side1Captured === side2Captured) continue;
+            }
+
+            const key1 = `${owner}:${r},${c}-${nr},${nc}`;
+            const key2 = `${owner}:${nr},${nc}-${r},${c}`;
+            if (drawnEdges.has(key1) || drawnEdges.has(key2)) continue;
+            drawnEdges.add(key1);
+
+            const line = document.createElementNS(svgNS, "line");
+            line.setAttribute("x1", String(c * step));
+            line.setAttribute("y1", String(r * step));
+            line.setAttribute("x2", String(nc * step));
+            line.setAttribute("y2", String(nr * step));
+            line.setAttribute("stroke", color);
+            line.setAttribute("stroke-width", "2.6");
+            line.setAttribute("stroke-linecap", "round");
+            svg.appendChild(line);
+          }
+        }
+      }
+
+      return svg;
+    };
+
     const renderBoard = () => {
       const gridEl = container.querySelector("#dc-grid");
       gridEl.innerHTML = "";
@@ -185,7 +265,10 @@ GameHub.register({
         }
       }
 
-      // Подсветка захваченных территорий
+      // Линии контуров (включая диагонали)
+      gridEl.appendChild(buildContourLinesSvg(step));
+
+      // Подсветка захваченных узлов
       for (let r = 0; r < GRID; r++) {
         for (let c = 0; c < GRID; c++) {
           if (captured[r][c]) {
@@ -193,8 +276,8 @@ GameHub.register({
             zone.className = `dc-zone ${captured[r][c]}`;
             zone.style.left = (c * step) + "px";
             zone.style.top = (r * step) + "px";
-            zone.style.width = (step * 0.78) + "px";
-            zone.style.height = (step * 0.78) + "px";
+            zone.style.width = (step * 0.72) + "px";
+            zone.style.height = (step * 0.72) + "px";
             gridEl.appendChild(zone);
           }
         }
@@ -213,6 +296,9 @@ GameHub.register({
           const dot = document.createElement("div");
           const owner = points[r][c];
           dot.className = "dc-dot " + (owner ? owner : "empty");
+          if (owner && captured[r][c] && captured[r][c] !== owner) {
+            dot.classList.add("captured");
+          }
           node.appendChild(dot);
 
           if (clickable && owner === 0 && captured[r][c] === 0) {
@@ -287,22 +373,32 @@ GameHub.register({
         for (let c = 0; c < GRID; c++) {
           if (points[r][c] !== 0 || captured[r][c] !== 0) continue;
 
-          // Проверяем, ставит ли этот ход точку рядом с уже существующими точками
+          // Проверяем, замыкает ли этот ход сразу захват
+          points[r][c] = "p2";
+          const savedCaptured = captured.map((row) => [...row]);
+          const savedScores = { ...scores };
+          const instantCap = captureSurroundedForOwner("p2");
+          points[r][c] = 0;
+          captured = savedCaptured;
+          scores = savedScores;
+
+          if (instantCap > 0) {
+            return [r, c];
+          }
+
           let nearAny = false;
           let nearPlayer = false;
-          for (let dr = -1; dr <= 1; dr++) {
-            for (let dc = -1; dc <= 1; dc++) {
-              const nr = r + dr;
-              const nc = c + dc;
-              if (inBounds(nr, nc) && points[nr][nc] !== 0) {
-                nearAny = true;
-                if (points[nr][nc] === "p1") nearPlayer = true;
-              }
+          for (const [dr, dc] of DIRS8) {
+            const nr = r + dr;
+            const nc = c + dc;
+            if (inBounds(nr, nc) && points[nr][nc] !== 0) {
+              nearAny = true;
+              if (points[nr][nc] === "p1") nearPlayer = true;
             }
           }
 
           let weight = 1;
-          if (nearPlayer) weight += 4;
+          if (nearPlayer) weight += 5;
           else if (nearAny) weight += 2;
           if (r > 1 && r < GRID - 2 && c > 1 && c < GRID - 2) weight += 1;
 
@@ -340,7 +436,7 @@ GameHub.register({
       currentTurn = "p1";
       statusText = cap > 0
         ? `Бот окружил точек: +${cap}! Ваш ход (🔵)`
-        : "Ваш ход (🔵) — ставьте точки и замыкайте окружение";
+        : "Ваш ход (🔵) — соединяйте точки по прямой и диагонали";
       renderUI();
     };
 
@@ -443,14 +539,13 @@ GameHub.register({
         return;
       }
 
-      // Мультиплеер
       if (!match) return;
       const isCreator = match.creator_tg_id === playerId;
       const myRole = isCreator ? "p1" : "p2";
 
       points[r][c] = myRole;
-      const cap = captureSurroundedForOwner(myRole);
-      hub.haptic("impact", cap > 0 ? "medium" : "light");
+      captureSurroundedForOwner(myRole);
+      hub.haptic("impact", "light");
 
       match.points = points;
       match.captured = captured;
@@ -483,7 +578,7 @@ GameHub.register({
       scores = { p1: 0, p2: 0 };
       currentTurn = "p1";
       finished = false;
-      statusText = "Ваш ход (🔵) — ставьте точки и окружайте точки противника";
+      statusText = "Ваш ход (🔵) — точки соединяются и по прямой, и по диагонали";
       renderUI();
     };
 
